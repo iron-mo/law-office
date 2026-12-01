@@ -587,6 +587,85 @@ function ntfCard(){
 {const _more=V.more;V.more=()=>_more()+ntfCard()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntfyCheck()});
 setTimeout(ntfyCheck,1500);
+const VK=KEY+'-vapid',PK2=KEY+'-push';
+const vapidGet=()=>{try{return localStorage.getItem(VK)||''}catch(e){return ''}};
+const pushFlag=()=>{try{return localStorage.getItem(PK2)==='1'}catch(e){return false}};
+const b64u2u8=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+async function pushOn(){
+ if(!SY.access){alert('اربط حساب المزامنة أولًا من «المزيد» ثم «المزامنة».');return}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){alert('المتصفح لا يدعم الإشعارات من السيرفر. ثبّت التطبيق من Chrome.');return}
+ let k=vapidGet();
+ if(!k){k=(prompt('الصق مفتاح الإشعارات العام (Public key) الذي أنشأته')||'').trim();if(!k)return}
+ const p=await Notification.requestPermission();
+ if(p!=='granted'){alert('لم يتم السماح بالإشعارات. فعّلها من إعدادات الموقع في المتصفح.');return}
+ try{
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(k)});
+  const j=sub.toJSON();
+  const r=await syFetch('/rest/v1/push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:SY.uid,endpoint:j.endpoint,sub:j})});
+  if(!r.ok)throw new Error('db '+r.status);
+  try{localStorage.setItem(VK,k);localStorage.setItem(PK2,'1')}catch(e){}
+  render();alert('تم تفعيل الإشعارات من السيرفر على هذا الجهاز. جرّب «إشعار تجريبي».');
+ }catch(e){alert('تعذّر التفعيل ('+(e.name||'')+' '+(e.message||'')+')')}
+}
+async function pushOff(){
+ try{
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  if(sub){const ep=sub.endpoint;await sub.unsubscribe();if(SY.access)await syFetch('/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep),{method:'DELETE'})}
+ }catch(e){}
+ try{localStorage.removeItem(PK2)}catch(e){}
+ render();
+}
+async function pushTest(){
+ try{
+  const r=await syFetch('/functions/v1/notify?mode=test',{method:'POST'});
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();
+  alert(j.sent>0?'تم إرسال إشعار تجريبي. استنى ثواني.':'لا يوجد اشتراك مسجّل لحسابك. اضغط «إيقاف» ثم «تفعيل» من جديد.');
+ }catch(e){alert('تعذّر الإرسال ('+e.message+'). تأكد أنك نشرت دالة notify وضبطت الأسرار.')}
+}
+function ntfCard(){
+ const ok='Notification' in window&&Notification.permission==='granted',on=pushFlag();
+ return `<h2>تنبيهات الجلسات</h2><div class="card"><b>إشعارات من السيرفر</b><div class="mut">بتوصلك مساءً بجلسات بكرة (وصباحًا بجلسات النهارده لو فعّلتها) حتى لو التطبيق مقفول. محتاجة مزامنة وإعداد على Supabase.</div><div class="mut" style="margin-top:6px">الحالة على هذا الجهاز: ${on?'<b style="color:var(--ok)">مفعّلة</b>':'غير مفعّلة'}</div><div class="row" style="margin-top:10px;justify-content:flex-start">${on?'<button class="btn" onclick="pushTest()">إشعار تجريبي</button><button class="btn g" onclick="pushOff()">إيقاف</button>':'<button class="btn" onclick="pushOn()">تفعيل</button>'}</div></div><div class="card"><b>بدائل بدون سيرفر</b><div class="mut">تذكير التقويم هو الأضمن. أما إشعار التطبيق فبيظهر لما تفتحه.</div><div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn g" onclick="dailyCal()">⏰ تذكير يومي في التقويم</button><button class="btn g" onclick="ntfAsk()">${ok?'إشعارات التطبيق مفعّلة ✓':'تفعيل إشعارات التطبيق'}</button></div></div>`;
+}
+const BK=KEY+'-bio';
+const bioGet=()=>{try{return localStorage.getItem(BK)||''}catch(e){return ''}};
+const bioFlag=()=>!!bioGet()&&!!pinGet();
+const bioB64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const bioU8=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+async function bioEnable(){
+ if(!pinGet()){alert('فعّل كلمة السر أولًا.');return}
+ if(!window.PublicKeyCredential||!navigator.credentials){alert('جهازك أو متصفحك لا يدعم فتح التطبيق بالبصمة.');return}
+ try{
+  if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())){alert('لا توجد بصمة أو قفل شاشة مفعّل على هذا الجهاز. فعّله من إعدادات التليفون أولًا.');return}
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:document.title},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'office',displayName:document.title},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+  try{localStorage.setItem(BK,bioB64(cred.rawId))}catch(e){}
+  render();alert('تم تفعيل فتح التطبيق بالبصمة.');
+ }catch(e){alert('تعذّر التفعيل ('+(e.name||'')+'). تأكد من تسجيل بصمتك في إعدادات التليفون.')}
+}
+function bioOff(){try{localStorage.removeItem(BK)}catch(e){}render()}
+async function bioTry(){
+ if(!bioFlag())return;
+ try{
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:bioU8(bioGet()),transports:['internal']}],userVerification:'required',timeout:60000}});
+  const L=$('#lock');if(L)L.style.display='none';
+ }catch(e){}
+}
+function bioLockHook(){
+ if(!bioFlag())return;
+ const L=$('#lock');if(!L)return;
+ if(!$('#bio')){const b=document.createElement('button');b.id='bio';b.className='btn g';b.textContent='🔐 فتح بالبصمة';b.onclick=bioTry;L.appendChild(b)}
+ bioTry();
+}
+{const _lock=lockUI;lockUI=function(){_lock();bioLockHook()}}
+function bioCard(){
+ const sup=!!(window.PublicKeyCredential&&navigator.credentials);
+ if(!pinGet())return `<div class="card"><b>🔐 فتح بالبصمة</b><div class="mut">فعّل كلمة السر الأول، وبعدها تقدر تضيف البصمة كطريقة أسرع للفتح.</div></div>`;
+ return `<div class="card"><b>🔐 فتح بالبصمة</b><div class="mut">${bioFlag()?'مفعّلة. كلمة السر تفضل بديلًا لو البصمة فشلت.':'افتح التطبيق بالبصمة (أو قفل الشاشة) بدل كتابة كلمة السر.'}${sup?'':' (جهازك أو متصفحك لا يدعم ذلك)'}</div><div class="row" style="margin-top:10px;justify-content:flex-start">${bioFlag()?'<button class="btn g" onclick="bioOff()">إيقاف البصمة</button>':'<button class="btn" onclick="bioEnable()">تفعيل البصمة</button>'}</div></div>`;
+}
+{const _sec=secCard;secCard=function(){return _sec()+bioCard()}}
+{const L=$('#lock');if(L&&L.style.display!=='none')bioLockHook()}
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
