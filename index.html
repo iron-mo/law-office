@@ -105,7 +105,7 @@ const addBtn=k=>`<div class="row"><h2>${{clients:'الموكلون',cases:'ال�
 const empty=t=>`<div class="empty">${t}</div>`;
 function hearingCard(h){
  const c=byId('cases',h.case),late=h.date<todayS,cl=c&&byId('clients',c.client);
- return `<div class="card"><div class="row">${c&&cid!==c.id?`<b class="tap" style="color:var(--pri)" onclick="openCase('${c.id}')">${esc(c.title)} ›</b>`:`<b>${esc(c?c.title:'قضية محذوفة')}</b>`}${acts('hearings',h.id)}</div>${cl?`<div class="mut">${esc(cl.name)}${c&&c.no?' · '+esc(c.no):''}</div>`:''}<div class="${late?'late':'mut'}">${fdate(h.date)} ${esc(h.time)}${late?' — فاتت':''}</div>${h.note?`<div class="mut">${esc(h.note)}</div>`:''}${h.result?`<div style="margin-top:4px">النتيجة: ${esc(h.result)}</div>`:''}${c&&cid!==c.id?`<button class="btn" style="margin-top:8px;margin-inline-end:6px" onclick="openCase('${c.id}')">📂 فتح القضية</button>`:''}<button class="btn g" style="margin-top:8px;margin-inline-end:6px" onclick="calAdd(byId('hearings','${h.id}'))">تقويم جوجل</button><button class="btn g" style="margin-top:8px;margin-inline-end:6px" onclick="openResult('${h.id}')">${h.result?'تعديل النتيجة':'تسجيل النتيجة'}</button><button class="btn g" style="margin-top:8px" onclick="ics([byId('hearings','${h.id}')])">أضف للتقويم مع تذكير</button>${cl&&cl.phone?`<a class="btn g" style="margin-top:8px;margin-inline-start:6px;display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa(cl.phone)}?text=${encodeURIComponent('تذكير بجلسة قضية '+c.title+' يوم '+fdate(h.date)+' الساعة '+h.time)}">ذكّر الموكل</a>`:''}</div>`}
+ return `<div class="card"><div class="row">${c&&cid!==c.id?`<b class="tap" style="color:var(--pri)" onclick="openCase('${c.id}')">${esc(c.title)} ›</b>`:`<b>${esc(c?c.title:'قضية محذوفة')}</b>`}${acts('hearings',h.id)}</div>${cl?`<div class="mut">${esc(cl.name)}${c&&c.no?' · '+esc(c.no):''}</div>`:''}<div class="${late&&!h.result?'late':'mut'}">${fdate(h.date)} ${esc(h.time)}${late?(h.result?' — تمت ✓':' — فاتت'):''}</div>${h.note?`<div class="mut">${esc(h.note)}</div>`:''}${h.result?`<div style="margin-top:4px">النتيجة: ${esc(h.result)}</div>`:''}${c&&cid!==c.id?`<button class="btn" style="margin-top:8px;margin-inline-end:6px" onclick="openCase('${c.id}')">📂 فتح القضية</button>`:''}<button class="btn g" style="margin-top:8px;margin-inline-end:6px" onclick="calAdd(byId('hearings','${h.id}'))">تقويم جوجل</button><button class="btn g" style="margin-top:8px;margin-inline-end:6px" onclick="openResult('${h.id}')">${h.result?'تعديل النتيجة':'تسجيل النتيجة'}</button><button class="btn g" style="margin-top:8px" onclick="ics([byId('hearings','${h.id}')])">أضف للتقويم مع تذكير</button>${cl&&cl.phone?`<a class="btn g" style="margin-top:8px;margin-inline-start:6px;display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa(cl.phone)}?text=${encodeURIComponent('تذكير بجلسة قضية '+c.title+' يوم '+fdate(h.date)+' الساعة '+h.time)}">ذكّر الموكل</a>`:''}</div>`}
 const V={
  home(){
   const up=S.hearings.filter(h=>h.date>=todayS).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
@@ -717,6 +717,15 @@ function timeline(c){
  if(!now)out+=NOW;
  return `<div class="tl">${out}</div>`;
 }
+let hv='up';
+V.hearings=()=>{
+ const f=q.trim().toLowerCase();
+ const m=h=>{if(!f)return true;const c=byId('cases',h.case)||{},cl=byId('clients',c.client)||{};return [cl.name,c.no,c.title,c.court,h.note,h.result].join(' ').toLowerCase().includes(f)};
+ const all=S.hearings.filter(m),up=all.filter(h=>h.date>=todayS).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')),past=all.filter(h=>h.date<todayS).sort((a,b)=>b.date.localeCompare(a.date));
+ const show=f?up.concat(past):(hv==='up'?up:hv==='past'?past:up.concat(past));
+ const pills=f?'':`<div class="pills"><button class="pill ${hv==='up'?'on':''}" onclick="hv='up';render()">القادمة (${up.length})</button><button class="pill ${hv==='past'?'on':''}" onclick="hv='past';render()">السابقة (${past.length})</button><button class="pill ${hv==='all'?'on':''}" onclick="hv='all';render()">الكل</button></div>`;
+ return addBtn('hearings')+`<input placeholder="بحث باسم الموكل أو رقم القضية" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin-bottom:10px">`+pills+((hv==='up'&&!f&&up.length)?`<button class="btn g" style="margin-bottom:10px" onclick="ics(S.hearings.filter(h=>h.date>=todayS))">إضافة كل الجلسات القادمة للتقويم</button>`:'')+(show.length?show.map(hearingCard).join(''):empty(hv==='up'&&!f?'لا توجد جلسات قادمة.':'لا توجد جلسات.'))+(f?'':dlSection());
+};
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
