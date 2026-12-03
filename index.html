@@ -343,7 +343,7 @@ function askCal(h){
  $('#cyes').onclick=()=>{calAdd(h);d.close()};
 }
 const STG=['لم يبدأ','إعلان السند التنفيذي','تنبيه بالتنفيذ','حجز','بيع وتوزيع','منتهي'];
-F.ex={t:'تنفيذ',f:[['case','القضية','sel:cases'],['title','بيان الحكم / السند التنفيذي'],['jdate','تاريخ الحكم','date'],['amount','المبلغ المحكوم به','number'],['got','المحصّل حتى الآن','number'],['stage','مرحلة التنفيذ','opt:'+STG.join(',')],['next','موعد الإجراء القادم','date'],['note','ملاحظات']]};
+F.ex={t:'تنفيذ',f:[['case','القضية','sel:cases'],['side','صفة الموكل في التنفيذ','opt:,صاحب التنفيذ,منفذ ضده'],['title','بيان الحكم / السند التنفيذي'],['jdate','تاريخ الحكم','date'],['amount','المبلغ المحكوم به','number'],['got','المحصّل حتى الآن','number'],['stage','مرحلة التنفيذ','opt:'+STG.join(',')],['next','موعد الإجراء القادم','date'],['note','ملاحظات']]};
 let lk='all';
 T.push(['ex','التنفيذ'],['lib','الأحكام والتوكيلات']);
 V.hearings=()=>{
@@ -355,11 +355,11 @@ V.ex=()=>{
  const l=[...S.ex].sort((a,b)=>((a.stage==='منتهي')-(b.stage==='منتهي'))||(a.next||'9').localeCompare(b.next||'9'));
  return addBtn('ex')+(l.length?l.map(x=>{
   const c=byId('cases',x.case),cl=c&&byId('clients',c.client),rem=Number(x.amount||0)-Number(x.got||0),done=x.stage==='منتهي',n=x.next?Math.round((new Date(x.next+'T00:00')-new Date(todayS+'T00:00'))/864e5):0;
-  return `<div class="card"><div class="row"><b>${esc(x.title||'حكم')}</b>${acts('ex',x.id)}</div><div class="mut">${esc(c?c.title:'')}${cl?' · '+esc(cl.name):''}</div><div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.stage)}</span>${x.amount?`<span class="mut">محكوم ${money(x.amount)} · محصّل ${money(x.got)} · متبقي <b class="${rem>0&&!done?'late':''}">${money(rem)}</b></span>`:''}</div>${x.next&&!done?`<div class="${n<=3?'late':'mut'}">الإجراء القادم: ${fdate(x.next)} — ${n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':'بعد '+n+' يوم'}</div>`:''}${(x.log||[]).slice(-3).reverse().map(g=>`<div class="mut">• ${fdate(g.date)}: ${esc(g.text)}</div>`).join('')}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}<button class="btn g" style="margin-top:8px" onclick="addStep('${x.id}')">تسجيل إجراء</button></div>`}).join(''):empty('لا توجد ملفات تنفيذ. أضف حكمًا لمتابعة تنفيذه.'));
+  return `<div class="card"><div class="row"><b>${esc(x.title||'حكم')}</b>${acts('ex',x.id)}</div><div class="mut">${esc(c?c.title:'')}${cl?' · '+esc(cl.name):''}</div><div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.stage)}</span>${x.side?`<span class="tag" style="border-color:var(--pri);color:var(--pri)">${esc(x.side)}</span>`:''}${x.amount?`${exAmt(x,rem,done)}`:''}</div>${x.next&&!done?`<div class="${n<=3?'late':'mut'}">الإجراء القادم: ${fdate(x.next)} — ${n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':'بعد '+n+' يوم'}</div>`:''}${(x.log||[]).slice(-3).reverse().map(g=>`<div class="mut">• ${fdate(g.date)}: ${esc(g.text)}</div>`).join('')}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}<button class="btn g" style="margin-top:8px" onclick="addStep('${x.id}')">تسجيل إجراء</button></div>`}).join(''):empty('لا توجد ملفات تنفيذ. أضف حكمًا لمتابعة تنفيذه.'));
 };
 function addStep(id){
  const x=byId('ex',id),d=$('#dlg');
- d.innerHTML=`<h2 style="margin-top:0">تسجيل إجراء</h2><label>الإجراء الذي تم<input id="at"></label><label>التاريخ<input id="ad" type="date" value="${todayS}"></label><label>مبلغ تم تحصيله (اختياري)<input id="ag" type="number"></label><label>المرحلة<select id="as">${STG.map(s=>`<option ${s===x.stage?'selected':''}>${s}</option>`).join('')}</select></label><label>موعد الإجراء القادم (اختياري)<input id="an" type="date" value="${esc(x.next)}"></label><div class="row" style="margin-top:16px"><button class="btn" id="aok">حفظ</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
+ d.innerHTML=`<h2 style="margin-top:0">تسجيل إجراء</h2><label>الإجراء الذي تم<input id="at"></label><label>التاريخ<input id="ad" type="date" value="${todayS}"></label><label>${x.side==='منفذ ضده'?'مبلغ تم سداده (اختياري)':'مبلغ تم تحصيله (اختياري)'}<input id="ag" type="number"></label><label>المرحلة<select id="as">${STG.map(s=>`<option ${s===x.stage?'selected':''}>${s}</option>`).join('')}</select></label><label>موعد الإجراء القادم (اختياري)<input id="an" type="date" value="${esc(x.next)}"></label><div class="row" style="margin-top:16px"><button class="btn" id="aok">حفظ</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
  d.showModal();
  $('#aok').onclick=()=>{const t=$('#at').value.trim();if(!t){alert('اكتب الإجراء');return}(x.log=x.log||[]).push({date:$('#ad').value||todayS,text:t});const g=Number($('#ag').value||0);if(g)x.got=Number(x.got||0)+g;x.stage=$('#as').value;x.next=$('#an').value;save();d.close()};
 }
@@ -467,7 +467,7 @@ V.more=()=>{
 };
 function exCard(x){
  const rem=Number(x.amount||0)-Number(x.got||0),done=x.stage===STG[5],n=x.next?Math.round((new Date(x.next+'T00:00')-new Date(todayS+'T00:00'))/864e5):0;
- return `<div class="card"><div class="row"><b>${esc(x.title||'حكم')}</b>${acts('ex',x.id)}</div><div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.stage)}</span>${x.amount?`<span class="mut">محكوم ${money(x.amount)} · محصّل ${money(x.got)} · متبقي <b class="${rem>0&&!done?'late':''}">${money(rem)}</b></span>`:''}</div>${x.next&&!done?`<div class="${n<=3?'late':'mut'}">الإجراء القادم: ${fdate(x.next)}</div>`:''}${(x.log||[]).slice(-3).reverse().map(g=>`<div class="mut">• ${fdate(g.date)}: ${esc(g.text)}</div>`).join('')}<button class="btn g" style="margin-top:8px" onclick="addStep('${x.id}')">تسجيل إجراء</button></div>`;
+ return `<div class="card"><div class="row"><b>${esc(x.title||'حكم')}</b>${acts('ex',x.id)}</div><div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.stage)}</span>${x.side?`<span class="tag" style="border-color:var(--pri);color:var(--pri)">${esc(x.side)}</span>`:''}${x.amount?`${exAmt(x,rem,done)}`:''}</div>${x.next&&!done?`<div class="${n<=3?'late':'mut'}">الإجراء القادم: ${fdate(x.next)}</div>`:''}${(x.log||[]).slice(-3).reverse().map(g=>`<div class="mut">• ${fdate(g.date)}: ${esc(g.text)}</div>`).join('')}<button class="btn g" style="margin-top:8px" onclick="addStep('${x.id}')">تسجيل إجراء</button></div>`;
 }
 function dlCard(x){
  const n=Math.round((new Date(x.date+'T00:00')-new Date(todayS+'T00:00'))/864e5);
@@ -520,7 +520,7 @@ const OUT=[['adj','تأجيل / جلسة قادمة'],['judg','حُكم في ا�
 function resUI(){const v=$('#ro').value;$('#s-adj').style.display=v==='adj'?'block':'none';$('#s-judg').style.display=v==='judg'?'block':'none';$('#s-end').style.display=(v==='settle'||v==='struck')?'block':'none'}
 function openResult(id){
  const h=byId('hearings',id),c=byId('cases',h.case)||{},d=$('#dlg');
- d.innerHTML=`<h2 style="margin-top:0">نتيجة الجلسة</h2><div class="mut">${esc(c.title||'')}</div><label>ما حدث / القرار<textarea id="rs" rows="3">${esc(h.result)}</textarea></label><label>نتيجة الجلسة<select id="ro" onchange="resUI()">${OUT.map(([k,t])=>`<option value="${k}" ${(h.outcome||'adj')===k?'selected':''}>${t}</option>`).join('')}</select></label><div id="s-adj"><label>الجلسة القادمة (اختياري)<input id="nd" type="date"></label><label>الوقت<input id="nt" type="time" value="${esc(h.time)}"></label></div><div id="s-judg" style="display:none"><label class="chk2" style="margin-top:12px"><input id="jx" type="checkbox" checked> إضافة الحكم لقسم «تنفيذ الأحكام»</label><label>آخر ميعاد للطعن أو الاستئناف (اختياري)<input id="ja" type="date"></label><label class="chk2" style="margin-top:12px"><input id="jr" type="checkbox"> أرشفة القضية الآن</label></div><div id="s-end" style="display:none"><label class="chk2" style="margin-top:12px"><input id="er" type="checkbox" checked> أرشفة القضية الآن</label></div><div class="row" style="margin-top:16px"><button class="btn" id="rok">حفظ</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
+ d.innerHTML=`<h2 style="margin-top:0">نتيجة الجلسة</h2><div class="mut">${esc(c.title||'')}</div><label>ما حدث / القرار<textarea id="rs" rows="3">${esc(h.result)}</textarea></label><label>نتيجة الجلسة<select id="ro" onchange="resUI()">${OUT.map(([k,t])=>`<option value="${k}" ${(h.outcome||'adj')===k?'selected':''}>${t}</option>`).join('')}</select></label><div id="s-adj"><label>الجلسة القادمة (اختياري)<input id="nd" type="date"></label><label>الوقت<input id="nt" type="time" value="${esc(h.time)}"></label></div><div id="s-judg" style="display:none"><label class="chk2" style="margin-top:12px"><input id="jx" type="checkbox" checked> إضافة الحكم لقسم «تنفيذ الأحكام»</label><label>صفة الموكل في التنفيذ (اختياري)<select id="jside"><option value=""></option><option>صاحب التنفيذ</option><option>منفذ ضده</option></select></label><label>آخر ميعاد للطعن أو الاستئناف (اختياري)<input id="ja" type="date"></label><label class="chk2" style="margin-top:12px"><input id="jr" type="checkbox"> أرشفة القضية الآن</label></div><div id="s-end" style="display:none"><label class="chk2" style="margin-top:12px"><input id="er" type="checkbox" checked> أرشفة القضية الآن</label></div><div class="row" style="margin-top:16px"><button class="btn" id="rok">حفظ</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
  d.showModal();resUI();
  $('#rok').onclick=()=>resSave(id);
 }
@@ -532,7 +532,7 @@ function resSave(id){
  if(v==='adj'){const nd=$('#nd').value;if(nd){nh={id:nid(),case:h.case,date:nd,time:$('#nt').value,note:''};S.hearings.push(nh)}}
  if(c&&v==='judg'){
   c.status='محكوم فيها';
-  if($('#jx').checked)S.ex.push({id:nid(),case:c.id,title:'حكم '+(c.no||''),jdate:h.date,amount:'',got:'',stage:STG[0],next:'',note:txt});
+  if($('#jx').checked)S.ex.push({id:nid(),case:c.id,title:'حكم '+(c.no||''),jdate:h.date,amount:'',got:'',stage:STG[0],next:'',note:txt,side:($('#jside')?$('#jside').value:'')});
   const ap=$('#ja').value;if(ap)S.dl.push({id:nid(),case:c.id,title:'ميعاد الطعن / الاستئناف',date:ap});
   if($('#jr').checked){c.arch=true;c.archDate=todayS}
  }
@@ -747,6 +747,7 @@ V.cases=()=>{
  }).join('');
  return addBtn('cases')+`<input placeholder="بحث بالعنوان أو الرقم أو الموكل" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin-bottom:10px">`+(keys.length?body:empty('لا توجد قضايا.'))+(keys.length>3?`<div id="idx">${idx}</div>`:'');
 };
+function exAmt(x,rem,done){const d=x.side==='منفذ ضده';return `<span class="mut">${d?'مطلوب منه':'محكوم'} ${money(x.amount)} · ${d?'سدّد':'محصّل'} ${money(x.got)} · ${d?'متبقي عليه':'متبقي'} <b class="${rem>0&&!done?'late':''}">${money(rem)}</b></span>`}
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
