@@ -48,7 +48,7 @@ textarea.x{width:100%;font:inherit;padding:9px;border:1px solid var(--line);bord
 <dialog id="dlg"></dialog>
 <script>
 const KEY='lawoffice-v1';
-let S={clients:[],cases:[],hearings:[],pay:[],docs:[],exp:[],dl:[],ex:[]},tab='home',q='';
+let S={clients:[],cases:[],hearings:[],pay:[],docs:[],exp:[],dl:[],ex:[],pre:[]},tab='home',q='';
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=n=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(n!==true&&window.syDirty)syDirty()};
 const $=s=>document.querySelector(s);
@@ -101,7 +101,7 @@ function del(k,id){
  save();render();
 }
 const acts=(k,id)=>`<span><button class="ico" onclick="openForm('${k}','${id}')" aria-label="تعديل">✎</button><button class="ico" onclick="del('${k}','${id}')" aria-label="حذف">✕</button></span>`;
-const addBtn=k=>`<div class="row"><h2>${{clients:'الموكلون',cases:'القضايا',hearings:'الجلسات',pay:'الدفعات',exp:'المصاريف',dl:'المواعيد القانونية',ex:'تنفيذ الأحكام'}[k]}</h2><button class="btn" onclick="openForm('${k}')">+ ${F[k].t}</button></div>`;
+const addBtn=k=>`<div class="row"><h2>${{clients:'الموكلون',cases:'القضايا',hearings:'الجلسات',pay:'الدفعات',exp:'المصاريف',dl:'المواعيد القانونية',ex:'تنفيذ الأحكام',pre:'قبل الدعوى'}[k]}</h2><button class="btn" onclick="openForm('${k}')">+ ${F[k].t}</button></div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
 function hearingCard(h){
  const c=byId('cases',h.case),late=h.date<todayS,cl=c&&byId('clients',c.client);
@@ -310,7 +310,7 @@ async function syRun(){
    useCloud=empty||(!SY.dirty&&SY.base>0)||confirm('بيانات السحابة أحدث ومختلفة عن هذا الجهاز. موافق = استخدم بيانات السحابة (وتُفقد تعديلات هذا الجهاز غير المرفوعة). إلغاء = ارفع بيانات هذا الجهاز واستبدل السحابة.');
   }
   if(useCloud){
-   S=Object.assign({clients:[],cases:[],hearings:[],pay:[],docs:[],exp:[],dl:[],ex:[]},row.data);
+   S=Object.assign({clients:[],cases:[],hearings:[],pay:[],docs:[],exp:[],dl:[],ex:[],pre:[]},row.data);
    save(true);SY.base=Date.parse(row.updated_at);SY.dirty=false;SY.last=Date.now();syKeep();
   }else if(SY.dirty||!row||!SY.base){await syPush()}
   else{SY.last=Date.now();syKeep()}
@@ -428,7 +428,7 @@ const SUB=['clients','fees','ex','lib','arch'];
 {const st=document.createElement('style');st.textContent=`body{font-size:17px;padding-bottom:150px}.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chip{flex:0 0 auto;background:var(--pri);color:var(--pri-ink);border-radius:12px;padding:10px 14px;min-width:104px}.chip b{display:block;font-size:22px;line-height:1.3}.pills{display:flex;gap:8px;overflow-x:auto;margin:12px 0}.pill{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;font:inherit;font-size:15px}.pill.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}.tap{cursor:pointer}.tap:active{background:var(--bg)}.back{background:none;border:0;color:var(--pri);font-size:18px;padding:4px 0;margin-bottom:6px}.sb{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:2px 14px;margin:10px 0}.sb input{border:0;margin:0;font-size:19px;padding:12px 0;background:transparent}.sb input:focus{outline:none}.sub{padding:9px 0;border-top:1px solid var(--line)}.item{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);cursor:pointer}nav button{flex:1 1 0;padding:8px 2px 10px;font-size:13px}nav button span{display:block;font-size:22px;line-height:1.3}#fab{position:fixed;z-index:4;inset-inline-end:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3)}#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}#sheet .in{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}#sheet .in button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 4px;color:var(--ink);font-size:18px}`;document.head.appendChild(st);
  const f=document.createElement('button');f.id='fab';f.textContent='+';f.setAttribute('aria-label','إضافة سريعة');document.body.appendChild(f);
  const sh=document.createElement('div');sh.id='sheet';sh.innerHTML='<div class="in" id="sin"></div>';document.body.appendChild(sh);
- f.onclick=()=>{const L=[['⚖️  جلسة','hearings'],['💰  دفعة','pay'],['🧾  مصروف','exp'],['📌  ميعاد قانوني','dl'],['🔨  ملف تنفيذ','ex'],['👤  موكل','clients'],['📁  قضية','cases']];$('#sin').innerHTML='<b>إضافة سريعة'+(cid?' لهذه القضية':'')+'</b>'+L.map(([t,k])=>`<button onclick="$('#sheet').style.display='none';addFor('${k}')">${t}</button>`).join('');sh.style.display='flex'};
+ f.onclick=()=>{const L=[['⚖️  جلسة','hearings'],['💰  دفعة','pay'],['🧾  مصروف','exp'],['📌  ميعاد قانوني','dl'],['🔨  ملف تنفيذ','ex'],['👤  موكل','clients'],['📁  قضية','cases'],['🤝  ملف قبل الدعوى','pre']];$('#sin').innerHTML='<b>إضافة سريعة'+(cid?' لهذه القضية':'')+'</b>'+L.map(([t,k])=>`<button onclick="$('#sheet').style.display='none';addFor('${k}')">${t}</button>`).join('');sh.style.display='flex'};
  sh.onclick=e=>{if(e.target===sh)sh.style.display='none'};
 }
 function go(k){tab=k;cid=null;q='';render();scrollTo(0,0)}
@@ -706,6 +706,7 @@ function timeline(c){
  });
  S.dl.filter(x=>x.case===c.id).forEach(x=>ev.push({d:x.date,t:'',cls:'dl',ico:'📌',head:'ميعاد قانوني',txt:esc(x.title)+(x.done?' ✓':''),btn:''}));
  S.ex.filter(x=>x.case===c.id).forEach(x=>(x.log||[]).forEach(g=>ev.push({d:g.date,t:'',cls:'ok',ico:'🔨',head:'إجراء تنفيذ',txt:esc(g.text),btn:''})));
+ S.pre.filter(p=>p.caseId===c.id).forEach(p=>(p.log||[]).forEach(g=>ev.push({d:g.date,t:'',cls:'dl',ico:'🤝',head:'قبل الدعوى',txt:esc(g.text),btn:''})));
  if(c.arch&&c.archDate)ev.push({d:c.archDate,t:'',cls:'fut',ico:'📦',head:'أرشفة القضية',txt:'',btn:''});
  ev.sort((a,b)=>b.d.localeCompare(a.d)||(b.t||'').localeCompare(a.t||''));
  if(!ev.length)return empty('لا توجد أحداث بعد. أضف جلسة لتبدأ قصة القضية.');
@@ -748,6 +749,54 @@ V.cases=()=>{
  return addBtn('cases')+`<input placeholder="بحث بالعنوان أو الرقم أو الموكل" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin-bottom:10px">`+(keys.length?body:empty('لا توجد قضايا.'))+(keys.length>3?`<div id="idx">${idx}</div>`:'');
 };
 function exAmt(x,rem,done){const d=x.side==='منفذ ضده';return `<span class="mut">${d?'مطلوب منه':'محكوم'} ${money(x.amount)} · ${d?'سدّد':'محصّل'} ${money(x.got)} · ${d?'متبقي عليه':'متبقي'} <b class="${rem>0&&!done?'late':''}">${money(rem)}</b></span>`}
+const PST=['دراسة الموقف وجمع المستندات','مفاوضات / تسوية ودية','إنذار رسمي','وساطة / لجنة توفيق','صياغة صحيفة الدعوى','سداد الرسوم وقيد الدعوى','إعلان الخصم'],FIN=['تمت التسوية','رُفعت الدعوى','تعذّر / تنازل'];
+F.pre={t:'ملف',f:[['client','الموكل','sel:clients'],['title','موضوع النزاع'],['opp','الخصم'],['cap','صفة الموكل','opt:,طالب,مطلوب ضده'],['amount','المبلغ المطالب به','number'],['stage','المرحلة','opt:'+PST.concat(FIN).join(',')],['next','موعد الإجراء القادم','date'],['note','ملاحظات']]};
+let cv='cases',pv='open';
+function preCard(p){
+ const k=byId('clients',p.client)||{},fin=FIN.includes(p.stage),n=p.next?Math.round((new Date(p.next+'T00:00')-new Date(todayS+'T00:00'))/864e5):0,idx=PST.indexOf(p.stage);
+ const col=p.stage===FIN[0]?'var(--ok)':p.stage===FIN[1]?'var(--pri)':p.stage===FIN[2]?'var(--line)':(p.next&&n<=3?'var(--acc)':'var(--pri)');
+ return `<div class="card" style="border-inline-start:6px solid ${col}"><div class="row"><b>${esc(p.title)}</b>${acts('pre',p.id)}</div><div class="mut">${esc(k.name||'')}${p.cap?' ('+esc(p.cap)+')':''}${p.opp?' · ضد '+esc(p.opp):''}</div><div class="row" style="margin-top:6px"><span class="tag ${p.stage===FIN[0]?'on':''}">${esc(p.stage)}</span>${p.amount?`<span class="mut">المطالبة ${money(p.amount)}</span>`:''}</div>${idx>=0?`<div class="mut" style="font-size:13px">المرحلة ${idx+1} من ${PST.length}</div>`:''}${p.settled?`<div class="mut">التسوية: ${p.settled.amount?money(p.settled.amount):'بدون مبلغ'} بتاريخ ${fdate(p.settled.date)}</div>`:''}${p.next&&!fin?`<div class="${n<=3?'late':'mut'}">الإجراء القادم: ${fdate(p.next)} — ${n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':'بعد '+n+' يوم'}</div>`:''}${(p.log||[]).slice(-2).reverse().map(g=>`<div class="mut">• ${fdate(g.date)}: ${esc(g.text)}</div>`).join('')}${p.note?`<div class="mut">${esc(p.note)}</div>`:''}<div class="row" style="margin-top:8px;justify-content:flex-start">${!fin?`<button class="btn g" onclick="preStep('${p.id}')">تسجيل إجراء</button><button class="btn g" onclick="preSettle('${p.id}')">🤝 تسوية</button><button class="btn" onclick="preFile('${p.id}')">⚖️ رفع الدعوى</button>`:(p.caseId&&byId('cases',p.caseId)?`<button class="btn g" onclick="openCase('${p.caseId}')">فتح القضية</button>`:'')}</div></div>`;
+}
+V.pre=()=>{
+ const f=q.trim().toLowerCase(),all=S.pre.filter(p=>!f||[p.title,p.opp,cname(p.client),p.note].join(' ').toLowerCase().includes(f));
+ const L={open:all.filter(p=>!FIN.includes(p.stage)),set:all.filter(p=>p.stage===FIN[0]),filed:all.filter(p=>p.stage===FIN[1]),drop:all.filter(p=>p.stage===FIN[2])};
+ const l=(f?all:L[pv]).slice().sort((a,b)=>pv==='open'||f?((a.next||'9')).localeCompare(b.next||'9'):0);
+ const pills=f?'':`<div class="pills">${[['open','مفتوحة'],['set','تسويات'],['filed','رُفعت دعوى'],['drop','منتهية']].map(([k,t])=>`<button class="pill ${pv===k?'on':''}" onclick="pv='${k}';render()">${t} (${L[k].length})</button>`).join('')}</div>`;
+ return addBtn('pre')+`<div class="mut" style="margin-bottom:8px">متابعة النزاعات قبل رفع الدعوى: المفاوضات والإنذارات والتسويات، ثم رفع الدعوى لما تتعذر التسوية.</div><input placeholder="بحث بالموضوع أو الخصم أو الموكل" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin-bottom:10px">`+pills+(l.length?l.map(preCard).join(''):empty('لا توجد ملفات هنا. اضغط «+ ملف» لتسجيل نزاع جديد قبل رفع الدعوى.'));
+};
+{const _vc=V.cases;V.cases=()=>`<div class="pills"><button class="pill ${cv==='cases'?'on':''}" onclick="cv='cases';q='';render()">القضايا (${S.cases.filter(c=>!c.arch).length})</button><button class="pill ${cv==='pre'?'on':''}" onclick="cv='pre';q='';render()">🤝 قبل الدعوى (${S.pre.filter(p=>!FIN.includes(p.stage)).length})</button></div>`+(cv==='pre'?V.pre():_vc())}
+function preStep(id){
+ const p=byId('pre',id),d=$('#dlg');
+ d.innerHTML=`<h2 style="margin-top:0">تسجيل إجراء</h2><div class="mut">${esc(p.title)}</div><label>ما تم (اتصال، عرض تسوية، إنذار...)<input id="ps_t"></label><label>التاريخ<input id="ps_d" type="date" value="${todayS}"></label><label>المرحلة<select id="ps_s">${PST.map(s=>`<option ${s===p.stage?'selected':''}>${s}</option>`).join('')}</select></label><label>موعد الإجراء القادم (اختياري)<input id="ps_n" type="date" value="${esc(p.next)}"></label><div class="row" style="margin-top:16px"><button class="btn" id="ps_ok">حفظ</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
+ d.showModal();
+ $('#ps_ok').onclick=()=>{const t=$('#ps_t').value.trim();if(!t){alert('اكتب ما تم');return}(p.log=p.log||[]).push({date:$('#ps_d').value||todayS,text:t});p.stage=$('#ps_s').value;p.next=$('#ps_n').value;save();d.close()};
+}
+function preSettle(id){
+ const p=byId('pre',id),d=$('#dlg');
+ d.innerHTML=`<h2 style="margin-top:0">تسجيل تسوية</h2><div class="mut">${esc(p.title)}</div><label>مبلغ التسوية المتفق عليه (اختياري)<input id="st_a" type="number" value="${esc(p.amount)}"></label><label>تاريخ التسوية<input id="st_d" type="date" value="${todayS}"></label><label>شروط التسوية / ملاحظات<input id="st_n"></label><div class="row" style="margin-top:16px"><button class="btn" id="st_ok">حفظ التسوية</button><button class="btn g" onclick="$('#dlg').close()">إلغاء</button></div>`;
+ d.showModal();
+ $('#st_ok').onclick=()=>{const a=$('#st_a').value,dt=$('#st_d').value||todayS,n=$('#st_n').value.trim();p.settled={amount:Number(a||0),date:dt,note:n};p.stage=FIN[0];p.next='';(p.log=p.log||[]).push({date:dt,text:'تمت التسوية'+(a?' بمبلغ '+money(a):'')+(n?' — '+n:'')});save();d.close()};
+}
+function preFile(id){
+ const p=byId('pre',id);
+ if(!confirm('رفع الدعوى؟ هيتعمل قضية جديدة ببيانات هذا الملف، وتكمل رقمها ومحكمتها.'))return;
+ const cid2=nid();
+ S.cases.push({id:cid2,title:p.title,no:'',client:p.client,court:'',status:'جارية',fee:'',cap:p.cap==='طالب'?'مدعي':(p.cap==='مطلوب ضده'?'مدعى عليه':'')});
+ p.stage=FIN[1];p.caseId=cid2;p.next='';(p.log=p.log||[]).push({date:todayS,text:'رُفعت الدعوى'});
+ save();cv='cases';tab='cases';cid=null;render();openForm('cases',cid2);
+}
+function preAlert(){
+ const u=S.pre.filter(p=>!FIN.includes(p.stage)&&p.next&&(new Date(p.next+'T00:00')-new Date(todayS+'T00:00'))/864e5<=7).sort((a,b)=>a.next.localeCompare(b.next));
+ return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late">🤝 إجراءات قبل الدعوى قريبة</b>${u.map(p=>`<div>${esc(p.title)} — ${fdate(p.next)}</div>`).join('')}</div>`:'';
+}
+{const _n4=notices;notices=()=>_n4()+preAlert()}
+{const _g=gres;gres=function(){
+ const base=_g(),f=gq.trim().toLowerCase();
+ if(!f)return base;
+ const pm=S.pre.filter(p=>[p.title,p.opp,cname(p.client)].join(' ').toLowerCase().includes(f));
+ if(!pm.length)return base;
+ return (base.includes('لا توجد نتائج')?'':base)+'<h2>قبل الدعوى</h2>'+pm.map(preCard).join('');
+}}
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
@@ -774,7 +823,7 @@ imp.onchange=()=>{
    const d=JSON.parse(r.result);
    if(!['clients','cases','hearings','pay'].every(k=>Array.isArray(d[k])))throw 0;
    if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المحفوظة. متابعة؟'))return;
-   S={clients:d.clients,cases:d.cases,hearings:d.hearings,pay:d.pay,docs:d.docs||[],exp:d.exp||[],dl:d.dl||[],ex:d.ex||[]};save();if(d.files)for(const id in d.files){try{await tx('readwrite',s=>s.put(u8(d.files[id]),id))}catch(e){}}render();
+   S={clients:d.clients,cases:d.cases,hearings:d.hearings,pay:d.pay,docs:d.docs||[],exp:d.exp||[],dl:d.dl||[],ex:d.ex||[],pre:d.pre||[]};save();if(d.files)for(const id in d.files){try{await tx('readwrite',s=>s.put(u8(d.files[id]),id))}catch(e){}}render();
   }catch(e){alert('الملف غير صالح. اختر ملف نسخة احتياطية تم حفظه من البرنامج.')}
   imp.value='';
  };
