@@ -227,7 +227,7 @@ function secCard(){
 function notices(){
  let o='';
  const nr=S.hearings.filter(h=>h.date<todayS&&!h.result&&!archC(h.case)).length;
- if(nr)o+=`<div class="card" style="border-color:var(--acc)"><b class="late">${nr} جلسة فاتت بدون تسجيل نتيجة</b><div class="mut">سجّل النتيجة من تبويب «الجلسات».</div></div>`;
+ if(nr)o+=`<div class="card tap" style="border-color:var(--acc)" onclick="hv='past';go('hearings')"><b class="late">${nr} جلسة فاتت بدون تسجيل نتيجة</b><div class="mut">سجّل النتيجة من تبويب «الجلسات».</div></div>`;
  let lb=0;try{lb=+localStorage.getItem('lawoffice-lastbk')||0}catch(e){}
  const days=lb?Math.floor((Date.now()-lb)/864e5):0;
  if((S.cases.length||S.clients.length)&&(!lb||days>=7))o+=`<div class="card" style="border-color:var(--acc)"><b class="late">${lb?'مرّ '+days+' يوم على آخر نسخة احتياطية':'لم تحفظ نسخة احتياطية بعد'}</b><div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" onclick="exportData(false,true)">مشاركة نسخة الآن</button></div></div>`;
@@ -252,7 +252,7 @@ function togDl(id){const x=byId('dl',id);x.done=!x.done;save();render()}
 function icsDl(id){const x=byId('dl',id);ics([{id:x.id,case:x.case,date:x.date,time:'09:00',note:x.title,dl:1}])}
 function dlAlert(){
  const u=S.dl.filter(x=>!x.done&&x.date&&!archC(x.case)&&(new Date(x.date+'T00:00')-new Date(todayS+'T00:00'))/864e5<=7).sort((a,b)=>a.date.localeCompare(b.date));
- return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late">مواعيد قانونية قريبة</b>${u.map(x=>`<div>${esc(x.title)} — ${fdate(x.date)}</div>`).join('')}</div>`:'';
+ return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late tap" onclick="go('hearings')">مواعيد قانونية قريبة ›</b>${u.map(x=>`<div class="sub tap" onclick="openCaseT('${x.case}','m')">📌 ${esc(x.title)} <span class="mut">· ${esc((byId('cases',x.case)||{}).title||'')} — ${fdate(x.date)} (${dlabel(x.date)})</span></div>`).join('')}</div>`:'';
 }
 function expSection(){
  const l=[...S.exp].sort((a,b)=>b.date.localeCompare(a.date)),sum=a=>a.reduce((t,x)=>t+Number(x.amount||0),0);
@@ -367,7 +367,7 @@ const _n2=notices;
 notices=()=>_n2()+exAlert();
 function exAlert(){
  const u=S.ex.filter(x=>x.stage!=='منتهي'&&!archC(x.case)&&x.next&&(new Date(x.next+'T00:00')-new Date(todayS+'T00:00'))/864e5<=7).sort((a,b)=>a.next.localeCompare(b.next));
- return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late">إجراءات تنفيذ قريبة</b>${u.map(x=>`<div>${esc(x.title||'حكم')} — ${fdate(x.next)}</div>`).join('')}</div>`:'';
+ return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late tap" onclick="go('ex')">إجراءات تنفيذ قريبة ›</b>${u.map(x=>`<div class="sub tap" onclick="openCaseT('${x.case}','x')">🔨 ${esc(x.title||'حكم')} <span class="mut">· ${esc((byId('cases',x.case)||{}).title||'')} — ${fdate(x.next)} (${dlabel(x.next)})</span></div>`).join('')}</div>`:'';
 }
 V.lib=()=>{
  const f=q.trim().toLowerCase();
@@ -791,7 +791,7 @@ function preFile(id){
 }
 function preAlert(){
  const u=S.pre.filter(p=>!FIN.includes(p.stage)&&p.next&&(new Date(p.next+'T00:00')-new Date(todayS+'T00:00'))/864e5<=7).sort((a,b)=>a.next.localeCompare(b.next));
- return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late">🤝 إجراءات قبل الدعوى قريبة</b>${u.map(p=>`<div>${esc(p.title)} — ${fdate(p.next)}</div>`).join('')}</div>`:'';
+ return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late tap" onclick="cv='pre';go('cases')">🤝 إجراءات قبل الدعوى قريبة ›</b>${u.map(p=>`<div class="sub tap" onclick="cv='pre';go('cases')">${esc(p.title)} <span class="mut">— ${fdate(p.next)} (${dlabel(p.next)})</span></div>`).join('')}</div>`:'';
 }
 {const _n4=notices;notices=()=>_n4()+preAlert()}
 {const _g=gres;gres=function(){
@@ -847,8 +847,8 @@ function bpTab(c){
  return `<button class="btn" style="margin-bottom:10px" onclick="bpForm('','${c.id}')">+ ورقة محضر</button>`+(l.length?l.map(bpCard).join(''):empty('لا توجد أوراق محضرين لهذه القضية.'));
 }
 function bpAlert(){
- const u=S.bp.filter(x=>{if(x.status==='تم الإعلان'||archC(x.case))return false;const h=x.hearing?byId('hearings',x.hearing):null;return (h&&dd(h.date)<=7)||(x.due&&dd(x.due)<=3)});
- return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late">📨 أوراق محضرين لم تُعلن (${u.length})</b>${u.map(x=>{const c=byId('cases',x.case)||{},h=x.hearing?byId('hearings',x.hearing):null;return `<div class="sub tap" onclick="openCase('${x.case}')">${esc(x.type)} · ${esc(c.title||'')}${h?' <span class="mut">· الجلسة '+fdate(h.date)+'</span>':''}</div>`}).join('')}</div>`:'';
+ const u=S.bp.filter(x=>{if(x.status==='تم الإعلان'||archC(x.case))return false;const h=x.hearing?byId('hearings',x.hearing):null;return (h&&dd(h.date)<=7)||(x.due&&dd(x.due)<=7)});
+ return u.length?`<div class="card" style="border-color:var(--acc)"><b class="late tap" onclick="go('bp')">📨 أوراق محضرين لم تُعلن (${u.length}) ›</b>${u.map(x=>{const c=byId('cases',x.case)||{},h=x.hearing?byId('hearings',x.hearing):null;return `<div class="sub tap" onclick="openCaseT('${x.case}','b')">📨 ${esc(x.type)} <span class="mut">· ${esc(c.title||'')}${h?' — الجلسة '+fdate(h.date)+' ('+dlabel(h.date)+')':(x.due?' — ميعاد الإعلان '+fdate(x.due)+' ('+dlabel(x.due)+')':'')}</span></div>`}).join('')}</div>`:'';
 }
 {const _n5=notices;notices=()=>_n5()+bpAlert()}
 {const _hc=hearingCard;hearingCard=function(h){
@@ -857,6 +857,27 @@ function bpAlert(){
  const line=`<div class="${un?'late':'mut'}" style="margin-top:4px">${b.length?'📨 '+b.length+' ورقة محضر'+(un?' — '+un+' لم تُعلن':' — تم إعلانها'):''}</div><button class="btn g" style="margin-top:6px" onclick="bpForm('','${h.case}','${h.id}')">📨 ورقة محضر</button>`;
  return r.replace(/<\/div>\s*$/,line+'</div>');
 }}
+const dlabel=d=>{const n=dd(d);return n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':n===1?'بكرة':'بعد '+n+' يوم'};
+function openCaseT(id,t){openCase(id);cit=t;render();scrollTo(0,0)}
+function nearCount(day){
+ return {h:hOn(day).length,dl:S.dl.filter(x=>!x.done&&x.date===day&&!archC(x.case)).length,ex:S.ex.filter(x=>x.stage!==STG[5]&&x.next===day&&!archC(x.case)).length,bp:S.bp.filter(x=>x.status!=='تم الإعلان'&&x.due===day&&!archC(x.case)).length,pre:S.pre.filter(p=>!FIN.includes(p.stage)&&p.next===day).length};
+}
+function nearText(n){
+ const L=[['h','جلسة'],['dl','ميعاد قانوني'],['ex','إجراء تنفيذ'],['bp','ورقة محضر'],['pre','إجراء قبل الدعوى']];
+ return L.filter(([k])=>n[k]).map(([k,t])=>n[k]+' '+t).join('، ');
+}
+function ntfyCheck(force){
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const d=ymd(0),k=KEY+'-ntfy';let last='';try{last=localStorage.getItem(k)}catch(e){}
+ if(last===d&&!force)return;
+ const t=nearText(nearCount(d)),m=nearText(nearCount(ymd(1)));
+ if(!t&&!m)return;
+ const body=[t?'النهارده: '+t:'',m?'بكرة: '+m:''].filter(Boolean).join(' — ');
+ const o={body,icon:'icon-192.png',tag:'hearings-'+d,lang:'ar',dir:'rtl'};
+ try{localStorage.setItem(k,d)}catch(e){}
+ if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification('تنبيهات اليوم وبكرة',o)).catch(()=>{try{new Notification('تنبيهات اليوم وبكرة',o)}catch(e){}});
+ else try{new Notification('تنبيهات اليوم وبكرة',o)}catch(e){}
+}
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
