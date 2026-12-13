@@ -100,7 +100,7 @@ function del(k,id){
  if(k==='cases'){S.hearings=S.hearings.filter(h=>h.case!==id);S.pay=S.pay.filter(p=>p.case!==id);S.docs.filter(x=>x.case===id).forEach(x=>tx('readwrite',s=>s.delete(x.id)).catch(()=>{}));S.docs=S.docs.filter(x=>x.case!==id);S.exp=S.exp.filter(x=>x.case!==id);S.dl=S.dl.filter(x=>x.case!==id);S.ex=S.ex.filter(x=>x.case!==id);S.bp=S.bp.filter(x=>x.case!==id)}
  save();render();
 }
-const acts=(k,id)=>`<span><button class="ico" onclick="openForm('${k}','${id}')" aria-label="تعديل">✎</button><button class="ico" onclick="del('${k}','${id}')" aria-label="حذف">✕</button></span>`;
+const acts=(k,id)=>`<button class="ico" onclick="menuFor('${k}','${id}')" aria-label="خيارات">⋮</button>`;
 const addBtn=k=>`<div class="row"><h2>${{clients:'الموكلون',cases:'القضايا',hearings:'الجلسات',pay:'الدفعات',exp:'المصاريف',dl:'المواعيد القانونية',ex:'تنفيذ الأحكام',pre:'قبل الدعوى'}[k]}</h2><button class="btn" onclick="openForm('${k}')">+ ${F[k].t}</button></div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
 function hearingCard(h){
@@ -832,7 +832,7 @@ function bpCard(x){
  const warn=(!done&&h)?(hn<0?'<div class="late">⚠️ الجلسة عدّت والإعلان لم يتم</div>':(hn<=7?'<div class="late">⚠️ الجلسة بعد '+hn+' يوم والإعلان لم يتم</div>':'')):'';
  const late2=(!done&&x.due&&h&&x.due>h.date)?'<div class="late">⚠️ ميعاد الإعلان بعد ميعاد الجلسة</div>':'';
  const gap=(done&&x.served&&h)?(()=>{const g=Math.round((new Date(h.date+'T00:00')-new Date(x.served+'T00:00'))/864e5);return `<div class="mut">تم الإعلان ${g>=0?'قبل الجلسة بـ '+g+' يوم':'بعد الجلسة بـ '+(-g)+' يوم'}</div>`})():'';
- return `<div class="card" style="border-inline-start:6px solid ${col}"><div class="row"><b>📨 ${esc(x.type)}</b><span><button class="ico" onclick="bpForm('${x.id}')" aria-label="تعديل">✎</button><button class="ico" onclick="del('bp','${x.id}')" aria-label="حذف">✕</button></span></div><div class="mut">${esc(c.title||'قضية محذوفة')}${k.name?' · '+esc(k.name):''}</div>${x.to?`<div>المعلن إليه: ${esc(x.to)}</div>`:''}<div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.status)}</span></div>${x.delivered?`<div class="mut">سُلّمت للمحضر: ${fdate(x.delivered)}</div>`:''}${x.due?`<div class="mut">ميعاد الإعلان: ${fdate(x.due)}</div>`:''}${x.served?`<div class="mut">تم الإعلان: ${fdate(x.served)}</div>`:''}${h?`<div class="mut">الجلسة المرتبطة: ${fdate(h.date)} ${esc(h.time||'')}</div>`:''}${warn}${late2}${gap}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}<div class="row" style="margin-top:8px;justify-content:flex-start">${!done?`<button class="btn" onclick="bpServed('${x.id}')">✓ تم الإعلان</button>`:''}${c.id?`<button class="btn g" onclick="openCase('${c.id}')">فتح القضية</button>`:''}</div></div>`;
+ return `<div class="card" style="border-inline-start:6px solid ${col}"><div class="row"><b>📨 ${esc(x.type)}</b><button class="ico" onclick="menuFor('bp','${x.id}')" aria-label="خيارات">⋮</button></div><div class="mut">${esc(c.title||'قضية محذوفة')}${k.name?' · '+esc(k.name):''}</div>${x.to?`<div>المعلن إليه: ${esc(x.to)}</div>`:''}<div class="row" style="margin-top:6px"><span class="tag ${done?'on':''}">${esc(x.status)}</span></div>${x.delivered?`<div class="mut">سُلّمت للمحضر: ${fdate(x.delivered)}</div>`:''}${x.due?`<div class="mut">ميعاد الإعلان: ${fdate(x.due)}</div>`:''}${x.served?`<div class="mut">تم الإعلان: ${fdate(x.served)}</div>`:''}${h?`<div class="mut">الجلسة المرتبطة: ${fdate(h.date)} ${esc(h.time||'')}</div>`:''}${warn}${late2}${gap}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}<div class="row" style="margin-top:8px;justify-content:flex-start">${!done?`<button class="btn" onclick="bpServed('${x.id}')">✓ تم الإعلان</button>`:''}${c.id?`<button class="btn g" onclick="openCase('${c.id}')">فتح القضية</button>`:''}</div></div>`;
 }
 V.bp=()=>{
  const f=q.trim().toLowerCase(),all=S.bp.filter(x=>{if(!f)return true;const c=byId('cases',x.case)||{};return [x.type,x.to,c.title,c.no,cname(c.client)].join(' ').toLowerCase().includes(f)});
@@ -854,7 +854,7 @@ function bpAlert(){
 {const _hc=hearingCard;hearingCard=function(h){
  const r=_hc(h),b=S.bp.filter(x=>x.hearing===h.id);
  const un=b.filter(x=>x.status!=='تم الإعلان').length;
- const line=`<div class="${un?'late':'mut'}" style="margin-top:4px">${b.length?'📨 '+b.length+' ورقة محضر'+(un?' — '+un+' لم تُعلن':' — تم إعلانها'):''}</div><button class="btn g" style="margin-top:6px" onclick="bpForm('','${h.case}','${h.id}')">📨 ورقة محضر</button>`;
+ const line=`<div class="${un?'late':'mut'}" style="margin-top:4px">${b.length?'📨 '+b.length+' ورقة محضر'+(un?' — '+un+' لم تُعلن':' — تم إعلانها'):''}</div>`;
  return r.replace(/<\/div>\s*$/,line+'</div>');
 }}
 const dlabel=d=>{const n=dd(d);return n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':n===1?'بكرة':'بعد '+n+' يوم'};
@@ -878,6 +878,111 @@ function ntfyCheck(force){
  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification('تنبيهات اليوم وبكرة',o)).catch(()=>{try{new Notification('تنبيهات اليوم وبكرة',o)}catch(e){}});
  else try{new Notification('تنبيهات اليوم وبكرة',o)}catch(e){}
 }
+{const st=document.createElement('style');st.textContent='#fab,#fab{transition:transform .2s}#fab{width:52px;height:52px;font-size:28px}.td{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.td .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}.tag.hot{background:var(--acc);border-color:var(--acc);color:#fff}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:6px}.cal .h{font-size:12px;color:var(--mut)}.cal .d{min-height:50px;border:1px solid var(--line);border-radius:8px;padding:2px;cursor:pointer;background:var(--card);font-size:14px}.cal .d.t{border:2px solid var(--pri)}.cal .d.s{background:var(--pri);color:var(--pri-ink)}.cal .d b{display:block;font-size:11px;line-height:1.25}body.hc .mut{color:var(--ink);opacity:.85}body.hc .card{border-color:var(--mut)}';document.head.appendChild(st)}
+{let _y=0;addEventListener('scroll',()=>{const y=window.scrollY||0,f=$('#fab');if(!f)return;f.style.transform=(y>_y+6&&y>120)?'translateY(130px)':'translateY(0)';_y=y},{passive:true})}
+const uniq=a=>[...new Set(a.filter(Boolean))];
+function menuFor(k,id){
+ const d=$('#dlg'),ed=k==='bp'?`bpForm('${id}')`:`openForm('${k}','${id}')`;
+ d.innerHTML=`<h2 style="margin-top:0">خيارات</h2><button class="btn" style="width:100%;margin-bottom:10px" onclick="$('#dlg').close();${ed}">✎ تعديل</button><button class="btn g" style="width:100%;margin-bottom:10px;color:var(--acc)" onclick="$('#dlg').close();del('${k}','${id}')">🗑 حذف</button><button class="btn g" style="width:100%" onclick="$('#dlg').close()">إلغاء</button>`;
+ d.showModal();
+}
+function hRemind(id){const h=byId('hearings',id),c=byId('cases',h.case)||{},k=byId('clients',c.client)||{};const a=document.createElement('a');a.href='https://wa.me/'+wa(k.phone||'')+'?text='+encodeURIComponent('تذكير بجلسة قضية '+(c.title||'')+' يوم '+fdate(h.date)+' الساعة '+(h.time||''));a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function hMenu(id){
+ const h=byId('hearings',id),c=byId('cases',h.case)||{},k=byId('clients',c.client)||{},d=$('#dlg');
+ const b=(t,f,g)=>`<button class="btn ${g?'g':''}" style="width:100%;margin-bottom:8px" onclick="$('#dlg').close();${f}">${t}</button>`;
+ d.innerHTML=`<h2 style="margin-top:0">${esc(c.title||'جلسة')}</h2><div class="mut" style="margin-bottom:10px">${fdate(h.date)} ${esc(h.time||'')}</div>`+b('📝 تسجيل / تعديل النتيجة',`openResult('${id}')`)+b('✎ تعديل الجلسة',`openForm('hearings','${id}')`,1)+b('📅 إضافة لتقويم جوجل',`calAdd(byId('hearings','${id}'))`,1)+b('⏰ ملف تقويم مع تنبيهات',`ics([byId('hearings','${id}')])`,1)+(k.phone?b('💬 تذكير الموكل بواتساب',`hRemind('${id}')`,1):'')+b('📨 ورقة محضر لهذه الجلسة',`bpForm('','${h.case}','${id}')`,1)+b('🗑 حذف الجلسة',`del('hearings','${id}')`,1)+`<button class="btn g" style="width:100%" onclick="$('#dlg').close()">إغلاق</button>`;
+ d.showModal();
+}
+function hearingCard(h){
+ const c=byId('cases',h.case),k=c&&byId('clients',c.client),late=h.date<todayS,inCase=c&&cid===c.id;
+ const open=c&&!inCase?`<button class="btn ${late&&!h.result?'g':''}" onclick="openCase('${c.id}')">📂 فتح القضية</button>`:'';
+ const res=late&&!h.result?`<button class="btn" onclick="openResult('${h.id}')">تسجيل النتيجة</button>`:(h.result?`<button class="btn g" onclick="openResult('${h.id}')">تعديل النتيجة</button>`:'');
+ return `<div class="card" style="border-inline-start:6px solid ${hurg(h)}"><div class="row">${c&&!inCase?`<b class="tap" style="color:var(--pri)" onclick="openCase('${c.id}')">${esc(c.title)} ›</b>`:`<b>${esc(c?c.title:'قضية محذوفة')}</b>`}<button class="ico" onclick="hMenu('${h.id}')" aria-label="خيارات">⋮</button></div>${k?`<div class="mut">${esc(k.name)}${c.no?' · '+esc(c.no):''}</div>`:''}<div class="${late&&!h.result?'late':'mut'}">${fdate(h.date)} ${esc(h.time)}${late?(h.result?' — تمت ✓':' — فاتت'):''}${h.att?' · ✓ حضرت':''}</div>${h.note?`<div class="mut">${esc(h.note)}</div>`:''}${h.result?`<div style="margin-top:4px">النتيجة: ${esc(h.result)}</div>`:''}<div class="row" style="margin-top:8px;justify-content:flex-start">${late&&!h.result?res+open:open+res}</div></div>`;
+}
+function bkNotice(){
+ let lb=0;try{lb=+localStorage.getItem(KEY.replace('-v1','')+'-lastbk')||0}catch(e){}
+ const days=lb?Math.floor((Date.now()-lb)/864e5):0;
+ if((S.cases.length||S.clients.length)&&(!lb||days>=7))return `<div class="card" style="border-color:var(--acc)"><b class="late">${lb?'مرّ '+days+' يوم على آخر نسخة احتياطية':'لم تحفظ نسخة احتياطية بعد'}</b><div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" onclick="exportData(false,true)">مشاركة نسخة الآن</button></div></div>`;
+ return '';
+}
+function todoItems(){
+ const it=[],add=(n,ico,text,sub,fn)=>it.push({n,ico,text,sub,fn});
+ S.hearings.filter(h=>h.date>=todayS&&h.date<=ymd(1)&&!archC(h.case)).forEach(h=>{const c=byId('cases',h.case)||{};add(dd(h.date),'⚖️','جلسة '+(c.title||''),[h.time,cname(c.client),c.court].filter(Boolean).join(' · '),`openCase('${h.case}')`)});
+ S.hearings.filter(h=>h.date<todayS&&!h.result&&!archC(h.case)).forEach(h=>{const c=byId('cases',h.case)||{};add(dd(h.date),'📝','سجّل نتيجة جلسة '+(c.title||''),fdate(h.date),`openResult('${h.id}')`)});
+ S.dl.filter(x=>!x.done&&x.date&&!archC(x.case)&&dd(x.date)<=7).forEach(x=>add(dd(x.date),'📌',x.title,(byId('cases',x.case)||{}).title||'',`openCaseT('${x.case}','m')`));
+ S.ex.filter(x=>x.stage!==STG[5]&&x.next&&!archC(x.case)&&dd(x.next)<=7).forEach(x=>add(dd(x.next),'🔨',x.title||'حكم',(byId('cases',x.case)||{}).title||'',`openCaseT('${x.case}','x')`));
+ S.bp.filter(x=>{if(x.status==='تم الإعلان'||archC(x.case))return false;const h=x.hearing?byId('hearings',x.hearing):null;return (h&&dd(h.date)<=7)||(x.due&&dd(x.due)<=7)}).forEach(x=>{const h=x.hearing?byId('hearings',x.hearing):null;add(h?dd(h.date):dd(x.due),'📨',x.type+' — لم تُعلن',(byId('cases',x.case)||{}).title||'',`openCaseT('${x.case}','b')`)});
+ S.pre.filter(p=>!FIN.includes(p.stage)&&p.next&&dd(p.next)<=7).forEach(p=>add(dd(p.next),'🤝',p.title,cname(p.client),`cv='pre';go('cases')`));
+ return it.sort((a,b)=>a.n-b.n);
+}
+function homeDefault(){
+ const it=todoItems(),open=S.cases.filter(c=>!['مغلقة','منتهية','منتهية بالصلح'].includes(c.status)&&!c.arch).length,owed=S.cases.reduce((a,c)=>a+Math.max(0,due(c)),0);
+ const up=S.hearings.filter(h=>h.date>ymd(1)&&!archC(h.case)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).slice(0,5);
+ const week=S.hearings.filter(h=>h.date>=todayS&&dd(h.date)<=7&&!archC(h.case)).length;
+ const col=n=>n<=1?'var(--acc)':n<=3?'#d98a00':'var(--pri)',lab=n=>n<0?'فات '+(-n)+' يوم':n===0?'اليوم':n===1?'بكرة':'بعد '+n;
+ const list=it.length?it.slice(0,15).map(x=>`<div class="td tap" onclick="${x.fn}"><span class="dot" style="background:${col(x.n)}"></span><div style="flex:1;min-width:0"><div><b>${x.ico} ${esc(x.text)}</b></div><div class="mut">${esc(x.sub)}</div></div><span class="tag ${x.n<=1?'hot':''}">${lab(x.n)}</span></div>`).join('')+(it.length>15?`<div class="mut" style="padding-top:6px">+ ${it.length-15} أخرى</div>`:''):'<div class="mut" style="padding:8px 0">لا يوجد شيء مطلوب الآن 🎉</div>';
+ return bkNotice()+`<div class="card"><b>✅ مطلوب منك${it.length?' ('+it.length+')':''}</b>${list}</div><div class="chips"><div class="chip"><b>${open}</b>قضايا مفتوحة</div><div class="chip"><b>${week}</b>جلسات الأسبوع</div><div class="chip"><b>${S.clients.length}</b>موكلون</div><div class="chip"><b>${money(owed)}</b>أتعاب متبقية</div></div><h2>الجلسات القادمة</h2>`+(up.length?up.map(hearingCard).join(''):empty('لا توجد جلسات بعد بكرة.'))+(!S.clients.length&&!S.cases.length?`<div class="empty"><button class="btn g" onclick="seed()">تحميل بيانات تجريبية</button></div>`:'');
+}
+const lastGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-last'))||{}}catch(e){return{}}},lastSet=v=>{try{localStorage.setItem(KEY+'-last',JSON.stringify(v))}catch(e){}};
+function autoDL(k,id){
+ const d=$('#dlg');
+ const set=(n,list)=>{const i=d.querySelector('[name='+n+']');if(!i||!list.length)return;i.setAttribute('list','dl_'+n);const dl=document.createElement('datalist');dl.id='dl_'+n;dl.innerHTML=list.map(v=>'<option value="'+esc(v)+'">').join('');d.appendChild(dl)};
+ if(k==='cases')set('court',uniq(S.cases.map(c=>c.court)));
+ if(k==='pre')set('opp',uniq(S.pre.map(p=>p.opp)));
+ if(!id&&(k==='cases'||k==='hearings')){
+  const L=lastGet(),fill=(n,v)=>{const i=d.querySelector('[name='+n+']');if(i&&v&&!i.value)i.value=v};
+  if(k==='cases'){fill('court',L.court);fill('deg',L.deg);fill('kind',L.kind)}else fill('time',L.time);
+ }
+ const ok=$('#ok');
+ if(ok&&ok.onclick&&(k==='cases'||k==='hearings')){const o=ok.onclick;ok.onclick=()=>{const g=n=>{const i=d.querySelector('[name='+n+']');return i?i.value:''},L=lastGet();if(k==='cases'){L.court=g('court')||L.court;L.deg=g('deg')||L.deg;L.kind=g('kind')||L.kind}else L.time=g('time')||L.time;lastSet(L);o()}}
+}
+{const _of=openForm;openForm=function(k,id){_of(k,id);autoDL(k,id)}}
+{const _bf=bpForm;bpForm=function(a,b,c){_bf(a,b,c);const i=$('#bp_to');if(i){i.setAttribute('list','dl_bpto');const dl=document.createElement('datalist');dl.id='dl_bpto';dl.innerHTML=uniq(S.bp.map(x=>x.to).concat(S.pre.map(p=>p.opp))).map(v=>'<option value="'+esc(v)+'">').join('');$('#dlg').appendChild(dl)}}}
+let cm=null,cdsel=null;
+function attTog(id){const h=byId('hearings',id);h.att=!h.att;save();render()}
+function dayView(k){
+ const hs=hOn(k).slice().sort((a,b)=>((byId('cases',a.case)||{}).court||'').localeCompare((byId('cases',b.case)||{}).court||'','ar')||(a.time||'').localeCompare(b.time||'')),dl=S.dl.filter(x=>!x.done&&x.date===k&&!archC(x.case));
+ let last='',out=`<h2>يوم المحكمة — ${fdate(k)}</h2>`;
+ if(!hs.length&&!dl.length)return out+empty('لا توجد جلسات أو مواعيد في هذا اليوم.');
+ hs.forEach(h=>{const c=byId('cases',h.case)||{},ct=c.court||'بدون محكمة';if(ct!==last){out+=`<div class="mut" style="margin:10px 0 4px"><b>🏛️ ${esc(ct)}</b></div>`;last=ct}
+  out+=`<div class="card" style="border-inline-start:6px solid ${hurg(h)}"><div class="row"><b class="tap" style="color:var(--pri)" onclick="openCase('${h.case}')">${esc(h.time||'—')} · ${esc(c.title||'')} ›</b></div><div class="mut">${esc(cname(c.client))}${c.no?' · '+esc(c.no):''}${c.cap?' ('+esc(c.cap)+')':''}</div>${h.result?`<div>النتيجة: ${esc(h.result)}</div>`:''}<div class="row" style="margin-top:8px;justify-content:flex-start">${k<=todayS?`<button class="btn ${h.att?'g':''}" onclick="attTog('${h.id}')">${h.att?'✓ حضرت':'تم الحضور'}</button>`:''}<button class="btn g" onclick="openResult('${h.id}')">${h.result?'تعديل النتيجة':'تسجيل النتيجة'}</button></div></div>`});
+ dl.forEach(x=>out+=`<div class="card"><b>📌 ${esc(x.title)}</b><div class="mut">${esc((byId('cases',x.case)||{}).title||'')}</div></div>`);
+ return out;
+}
+function calView(){
+ const now=new Date();if(!cm)cm={y:now.getFullYear(),m:now.getMonth()};
+ const y=cm.y,mo=cm.m,first=new Date(y,mo,1),len=new Date(y,mo+1,0).getDate(),off=(first.getDay()+1)%7;
+ const key=d=>y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ let cells=['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'].map(h=>`<div class="h">${h}</div>`).join('');
+ for(let i=0;i<off;i++)cells+='<div></div>';
+ for(let d=1;d<=len;d++){
+  const k=key(d),hs=hOn(k),nd=S.dl.filter(x=>!x.done&&x.date===k&&!archC(x.case)).length;
+  cells+=`<div class="d ${k===todayS?'t':''} ${k===cdsel?'s':''}" onclick="cdsel='${k}';render()">${d}${hs.length?`<b style="color:${k===cdsel?'inherit':hurg(hs[0])}">⚖️${hs.length}</b>`:''}${nd?`<b>📌${nd}</b>`:''}</div>`;
+ }
+ const pm={y:mo===0?y-1:y,m:mo===0?11:mo-1},nm={y:mo===11?y+1:y,m:mo===11?0:mo+1};
+ return `<div class="row" style="margin:6px 0"><button class="btn g" onclick="cm={y:${pm.y},m:${pm.m}};cdsel=null;render()">السابق</button><b>${first.toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}</b><button class="btn g" onclick="cm={y:${nm.y},m:${nm.m}};cdsel=null;render()">التالي</button></div><div class="cal">${cells}</div>`+(cdsel?dayView(cdsel):'<div class="mut" style="margin-top:10px">اضغط على يوم لتشوف جلساته.</div>');
+}
+V.hearings=()=>{
+ const f=q.trim().toLowerCase();
+ const m=h=>{if(!f)return true;const c=byId('cases',h.case)||{},cl=byId('clients',c.client)||{};return [cl.name,c.no,c.title,c.court,h.note,h.result].join(' ').toLowerCase().includes(f)};
+ const all=S.hearings.filter(m),up=all.filter(h=>h.date>=todayS).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')),past=all.filter(h=>h.date<todayS).sort((a,b)=>b.date.localeCompare(a.date));
+ const pills=f?'':`<div class="pills">${[['up','القادمة ('+up.length+')'],['past','السابقة ('+past.length+')'],['all','الكل'],['cal','📆 التقويم']].map(([k,t])=>`<button class="pill ${hv===k?'on':''}" onclick="hv='${k}';render()">${t}</button>`).join('')}</div>`;
+ if(!f&&hv==='cal')return addBtn('hearings')+pills+calView();
+ const show=f?up.concat(past):(hv==='up'?up:hv==='past'?past:up.concat(past));
+ return addBtn('hearings')+`<input placeholder="بحث باسم الموكل أو رقم القضية" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin-bottom:10px">`+pills+'<div class="mut" style="margin-bottom:8px;font-size:13px">🔴 خلال 3 أيام أو فاتت بدون نتيجة · 🟠 خلال أسبوع · 🔵 قادمة · 🟢 تمت</div>'+((hv==='up'&&!f&&up.length)?`<button class="btn g" style="margin-bottom:10px" onclick="ics(S.hearings.filter(h=>h.date>=todayS))">إضافة كل الجلسات القادمة للتقويم</button>`:'')+(show.length?show.map(hearingCard).join(''):empty(hv==='up'&&!f?'لا توجد جلسات قادمة.':'لا توجد جلسات.'))+(f?'':dlSection());
+};
+const ZK=KEY+'-zoom',HK=KEY+'-hc';
+const zGet=()=>{try{return +localStorage.getItem(ZK)||1}catch(e){return 1}},hcGet=()=>{try{return localStorage.getItem(HK)==='1'}catch(e){return false}};
+function applyView(){
+ const z=zGet(),a=document.querySelector('#app'),h=document.querySelector('header');
+ if(a)a.style.zoom=z;if(h)h.style.zoom=z;
+ const cl=document.body&&document.body.classList;if(cl&&cl.add)hcGet()?cl.add('hc'):cl.remove('hc');
+}
+function setZoom(z){try{localStorage.setItem(ZK,String(z))}catch(e){}applyView();render()}
+function setHC(v){try{localStorage.setItem(HK,v?'1':'0')}catch(e){}applyView();render()}
+function viewCard(){return `<h2>مظهر القراءة</h2><div class="card"><div class="mut">حجم الكلام في الشاشات</div><div class="pills">${[[1,'عادي'],[1.15,'كبير'],[1.3,'أكبر']].map(([v,t])=>`<button class="pill ${zGet()===v?'on':''}" onclick="setZoom(${v})">${t}</button>`).join('')}</div><label class="chk2"><input type="checkbox" ${hcGet()?'checked':''} onchange="setHC(this.checked)"> تباين أعلى (الكلام الرمادي أوضح)</label></div>`}
+{const _more2=V.more;V.more=()=>_more2()+viewCard()}
+applyView();
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
