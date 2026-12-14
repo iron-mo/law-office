@@ -61,7 +61,7 @@ const paid=id=>S.pay.filter(p=>p.case===id).reduce((a,p)=>a+Number(p.amount),0);
 const due=c=>Number(c.fee||0)-paid(c.id);
 const F={
  clients:{t:'موكل',f:[['name','اسم الموكل'],['phone','الهاتف','tel'],['note','ملاحظات']]},
- cases:{t:'قضية',f:[['title','عنوان القضية'],['no','رقم القضية'],['client','الموكل','sel:clients'],['cap','صفة الموكل','opt:,مدعي,مدعى عليه,مستأنف,مستأنف ضده,متهم,مجني عليه,مدعي بالحق المدني,طاعن,مطعون ضده,معارض,معارض ضده,مستشكل,مستشكل ضده,أخرى'],['court','المحكمة'],['deg','درجة المحكمة','opt:,جزئي,ابتدائي,استئناف,نقض'],['kind','نوع القضية','opt:,مدني,جنائي,أسرة / أحوال شخصية,عمالي,تجاري / اقتصادي,إداري,إيجارات,مستعجل,تنفيذ,أخرى'],['status','الحالة','opt:جارية,مؤجلة,مشطوبة,وقف جزائي,محكوم فيها,منتهية بالصلح,منتهية,مغلقة'],['fee','الأتعاب المتفق عليها','number']]},
+ cases:{t:'قضية',f:[['title','عنوان القضية'],['no','رقم القضية'],['client','الموكل','sel:clients'],['cap','صفة الموكل','opt:,مدعي,مدعى عليه,مستأنف,مستأنف ضده,متهم,مجني عليه,مدعي بالحق المدني,طاعن,مطعون ضده,معارض,معارض ضده,مستشكل,مستشكل ضده,أخرى'],['court','المحكمة'],['deg','درجة المحكمة','opt:,جزئي,ابتدائي,استئناف,نقض'],['kind','نوع القضية','opt:,مدني,أسرة / أحوال شخصية,جنح,جنايات,جنائي,عمالي,تجاري / اقتصادي,إداري,إيجارات,مستعجل,تنفيذ,أخرى'],['status','الحالة','opt:جارية,مؤجلة,مشطوبة,وقف جزائي,محكوم فيها,منتهية بالصلح,منتهية,مغلقة'],['fee','الأتعاب المتفق عليها','number']]},
  hearings:{t:'جلسة',f:[['case','القضية','sel:cases'],['date','التاريخ','date'],['time','الوقت','time'],['note','ملاحظات / المطلوب']]},
  pay:{t:'دفعة',f:[['case','القضية','sel:cases'],['amount','المبلغ','number'],['date','التاريخ','date']]}
 };
@@ -431,7 +431,7 @@ const SUB=['clients','fees','ex','lib','arch','bp'];
  f.onclick=()=>{const L=[['⚖️  جلسة','hearings'],['💰  دفعة','pay'],['🧾  مصروف','exp'],['📌  ميعاد قانوني','dl'],['🔨  ملف تنفيذ','ex'],['👤  موكل','clients'],['📁  قضية','cases'],['🤝  ملف قبل الدعوى','pre'],['📨  ورقة محضر','bp']];$('#sin').innerHTML='<b>إضافة سريعة'+(cid?' لهذه القضية':'')+'</b>'+L.map(([t,k])=>`<button onclick="$('#sheet').style.display='none';addFor('${k}')">${t}</button>`).join('');sh.style.display='flex'};
  sh.onclick=e=>{if(e.target===sh)sh.style.display='none'};
 }
-function go(k){tab=k;cid=null;q='';render();scrollTo(0,0)}
+function go(k){tab=k;cid=null;q='';if(k==='cases')ck=null;render();scrollTo(0,0)}
 function openCase(id){ret=tab;cid=id;cit='t';render();scrollTo(0,0)}
 function addFor(k){if(k==='bp'){bpForm('',cid);return}window.PRE=cid?{case:cid}:null;openForm(k);window.PRE=null}
 function gs(){gq=$('#gq').value;$('#gres').innerHTML=gres();loadThumbs()}
@@ -860,7 +860,7 @@ function bpAlert(){
 const dlabel=d=>{const n=dd(d);return n<0?'فات منذ '+(-n)+' يوم':n===0?'اليوم':n===1?'بكرة':'بعد '+n+' يوم'};
 function openCaseT(id,t){openCase(id);cit=t;render();scrollTo(0,0)}
 function nearCount(day){
- return {h:hOn(day).length,dl:S.dl.filter(x=>!x.done&&x.date===day&&!archC(x.case)).length,ex:S.ex.filter(x=>x.stage!==STG[5]&&x.next===day&&!archC(x.case)).length,bp:S.bp.filter(x=>x.status!=='تم الإعلان'&&x.due===day&&!archC(x.case)).length,pre:S.pre.filter(p=>!FIN.includes(p.stage)&&p.next===day).length};
+ return {h:hOn(day).filter(h=>!h.result).length,dl:S.dl.filter(x=>!x.done&&x.date===day&&!archC(x.case)).length,ex:S.ex.filter(x=>x.stage!==STG[5]&&x.next===day&&!archC(x.case)).length,bp:S.bp.filter(x=>x.status!=='تم الإعلان'&&x.due===day&&!archC(x.case)).length,pre:S.pre.filter(p=>!FIN.includes(p.stage)&&p.next===day).length};
 }
 function nearText(n){
  const L=[['h','جلسة'],['dl','ميعاد قانوني'],['ex','إجراء تنفيذ'],['bp','ورقة محضر'],['pre','إجراء قبل الدعوى']];
@@ -907,7 +907,7 @@ function bkNotice(){
 }
 function todoItems(){
  const it=[],add=(n,ico,text,sub,fn)=>it.push({n,ico,text,sub,fn});
- S.hearings.filter(h=>h.date>=todayS&&h.date<=ymd(1)&&!archC(h.case)).forEach(h=>{const c=byId('cases',h.case)||{};add(dd(h.date),'⚖️','جلسة '+(c.title||''),[h.time,cname(c.client),c.court].filter(Boolean).join(' · '),`openCase('${h.case}')`)});
+ S.hearings.filter(h=>h.date>=todayS&&h.date<=ymd(1)&&!archC(h.case)&&!h.result).forEach(h=>{const c=byId('cases',h.case)||{};add(dd(h.date),'⚖️','جلسة '+(c.title||''),[h.time,cname(c.client),c.court].filter(Boolean).join(' · '),`openCase('${h.case}')`)});
  S.hearings.filter(h=>h.date<todayS&&!h.result&&!archC(h.case)).forEach(h=>{const c=byId('cases',h.case)||{};add(dd(h.date),'📝','سجّل نتيجة جلسة '+(c.title||''),fdate(h.date),`openResult('${h.id}')`)});
  S.dl.filter(x=>!x.done&&x.date&&!archC(x.case)&&dd(x.date)<=7).forEach(x=>add(dd(x.date),'📌',x.title,(byId('cases',x.case)||{}).title||'',`openCaseT('${x.case}','m')`));
  S.ex.filter(x=>x.stage!==STG[5]&&x.next&&!archC(x.case)&&dd(x.next)<=7).forEach(x=>add(dd(x.next),'🔨',x.title||'حكم',(byId('cases',x.case)||{}).title||'',`openCaseT('${x.case}','x')`));
@@ -983,6 +983,53 @@ function setHC(v){try{localStorage.setItem(HK,v?'1':'0')}catch(e){}applyView();r
 function viewCard(){return `<h2>مظهر القراءة</h2><div class="card"><div class="mut">حجم الكلام في الشاشات</div><div class="pills">${[[1,'عادي'],[1.15,'كبير'],[1.3,'أكبر']].map(([v,t])=>`<button class="pill ${zGet()===v?'on':''}" onclick="setZoom(${v})">${t}</button>`).join('')}</div><label class="chk2"><input type="checkbox" ${hcGet()?'checked':''} onchange="setHC(this.checked)"> تباين أعلى (الكلام الرمادي أوضح)</label></div>`}
 {const _more2=V.more;V.more=()=>_more2()+viewCard()}
 applyView();
+{const st=document.createElement('style');st.textContent='.kg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kc{text-align:center;margin:0}.kc b{display:block}';document.head.appendChild(st)}
+const KINDS=['مدني','أسرة / أحوال شخصية','جنح','جنايات','جنائي','عمالي','تجاري / اقتصادي','إداري','إيجارات','مستعجل','تنفيذ','أخرى'],KICO={'مدني':'⚖️','أسرة / أحوال شخصية':'👨‍👩‍👧','جنح':'🚔','جنايات':'🔒','جنائي':'🚔','عمالي':'👷','تجاري / اقتصادي':'💼','إداري':'🏛️','إيجارات':'🏠','مستعجل':'⏱️','تنفيذ':'🔨','أخرى':'📁'},NONE='__none';
+let ck=null;
+function ckSel(i){ck=(window.CKL||[])[i];q='';render();scrollTo(0,0)}
+function addCaseKind(){window.PRE=(ck&&ck!=='*'&&ck!==NONE)?{kind:ck}:null;openForm('cases');window.PRE=null}
+function guessKind(c){
+ const t=[c.title,c.court,c.no].join(' ');
+ const R=[[/أسرة|أحوال شخصية|نفقة|(?:^|\s)عدة(?:\s|$)|متعة|مؤخر|حضانة|رؤية|طلاق|(?:^|\s)خلع(?:\s|$)|ولاية|زواج|طاعة|حبس مدين/,'أسرة / أحوال شخصية'],[/جنايات|جناية|مخدرات/,'جنايات'],[/اقتصادية|تجاري|شركات|إفلاس/,'تجاري / اقتصادي'],[/عمالية|عمال|فصل تعسفي|مكافأة نهاية/,'عمالي'],[/إيجار|ايجار|إخلاء|اخلاء|(?:^|\s)طرد(?:\s|$)/,'إيجارات'],[/إدارية|إداري|مجلس الدولة/,'إداري'],[/مستعجل|وقتي|إثبات حالة/,'مستعجل'],[/منازعة تنفيذ|إشكال|تنفيذ/,'تنفيذ'],[/جنح|جنحة|شيك|تزوير|(?:^|\s)قذف(?:\s|$)|سرقة|إيصال أمانة|تبديد|(?:^|\s)نصب(?:\s|$)|(?:^|\s)ضرب(?:\s|$)|بلاغ/,'جنح'],[/تعويض|مطالبة|عقد|فسخ|ملكية|صحة توقيع|صحة ونفاذ|ريع|حيازة|منع تعرض|مدني|إلزام/,'مدني']];
+ for(const [re,k] of R)if(re.test(t))return k;
+ return '';
+}
+function autoKind(){
+ const un=S.cases.filter(c=>!c.arch&&!c.kind),plan=un.map(c=>[c,guessKind(c)]).filter(p=>p[1]);
+ if(!plan.length){alert('مقدرتش أخمّن نوع أي قضية من العنوان أو المحكمة. حدد النوع من ⋮ ثم تعديل لكل قضية.');return}
+ const cnt={};plan.forEach(([c,k])=>{cnt[k]=(cnt[k]||0)+1});
+ if(!confirm('هيتم تصنيف '+plan.length+' قضية من '+un.length+' بالتخمين من العنوان والمحكمة: '+Object.entries(cnt).map(([k,n])=>k+' '+n).join('، ')+'. ده تخمين، راجعه بعد كده. متابعة؟'))return;
+ plan.forEach(([c,k])=>{c.kind=k});save();render();
+}
+function groupedCases(l){
+ const g={};l.forEach(c=>(g[c.client||'']=g[c.client||'']||[]).push(c));
+ const keys=Object.keys(g).sort((a,b)=>{const x=nrm(cname(a)),y=nrm(cname(b));if(!x||!y)return x?-1:(y?1:0);return x.localeCompare(y,'ar')});
+ const seen={};let idx='';
+ const body=keys.map(k=>{
+  const cs=g[k].slice().sort((a,b)=>nrm(a.title).localeCompare(nrm(b.title),'ar')),rem=cs.reduce((t,c)=>t+Math.max(0,due(c)),0),L=cname(k)?fl(cname(k)):'#';
+  let anc='';if(!seen[L]){seen[L]=1;anc=` id="L_${L}"`;idx+=`<button onclick="gotoL('${L}')">${L}</button>`}
+  return `<details open class="grp"${anc}><summary><b>${esc(cname(k)||'بدون موكل')}</b> <span class="mut">· ${cs.length} قضايا${rem>0?' · متبقي '+money(rem):''}</span></summary>${cs.map(caseCard).join('')}</details>`;
+ }).join('');
+ return body+(keys.length>3?`<div id="idx">${idx}</div>`:'');
+}
+V.cases=()=>{
+ const tabs=`<div class="pills"><button class="pill ${cv==='cases'?'on':''}" onclick="cv='cases';q='';ck=null;render()">القضايا (${S.cases.filter(c=>!c.arch).length})</button><button class="pill ${cv==='pre'?'on':''}" onclick="cv='pre';q='';render()">🤝 قبل الدعوى (${S.pre.filter(p=>!FIN.includes(p.stage)).length})</button></div>`;
+ if(cv==='pre')return tabs+V.pre();
+ const f=q.trim().toLowerCase(),act=S.cases.filter(c=>!c.arch);
+ const srch=`<input placeholder="${ck===null?'ابحث في كل القضايا':'بحث بالعنوان أو الرقم أو الموكل'}" value="${esc(q)}" oninput="q=this.value;render(true)" style="margin:6px 0 10px">`;
+ if(ck===null&&!f){
+  const groups={};act.forEach(c=>{const k=c.kind||NONE;(groups[k]=groups[k]||[]).push(c)});
+  const order=KINDS.filter(k=>groups[k]).concat(Object.keys(groups).filter(k=>k!==NONE&&!KINDS.includes(k))).concat(groups[NONE]?[NONE]:[]);
+  window.CKL=['*'].concat(order);
+  const hot=cs=>cs.filter(c=>S.hearings.some(h=>h.case===c.id&&h.date>=todayS&&dd(h.date)<=7)).length;
+  const cards=order.map((k,i)=>{const cs=groups[k],n=hot(cs);return `<div class="card tap kc" onclick="ckSel(${i+1})"><div style="font-size:30px">${k===NONE?'🗂️':(KICO[k]||'📁')}</div><b>${k===NONE?'غير مصنفة':esc(k)}</b><div class="mut">${cs.length} قضية</div>${n?`<span class="tag hot">${n} جلسة خلال أسبوع</span>`:''}</div>`}).join('');
+  return tabs+srch+`<div class="row"><h2>أنواع القضايا</h2><button class="btn" onclick="addCaseKind()">+ قضية</button></div>`+(act.length?`<div class="kg"><div class="card tap kc" onclick="ckSel(0)" style="grid-column:1/-1"><b>📚 كل القضايا (${act.length})</b></div>${cards}</div>`+(groups[NONE]?`<div class="card" style="margin-top:12px"><div class="mut">فيه ${groups[NONE].length} قضية من غير نوع. حدد النوع من ⋮ ثم تعديل، أو جرّب التصنيف التلقائي.</div><button class="btn g" style="margin-top:8px" onclick="autoKind()">🪄 تصنيف تلقائي</button></div>`:''):empty('لا توجد قضايا. اضغط «+ قضية» لإضافة أول قضية.'));
+ }
+ const inKind=c=>ck===null||ck==='*'||(ck===NONE?!c.kind:c.kind===ck);
+ const l=act.filter(c=>inKind(c)&&(!f||[c.title,c.no,c.court,cname(c.client),c.kind,c.deg].join(' ').toLowerCase().includes(f)));
+ const title=ck===null?'نتائج البحث':ck==='*'?'كل القضايا':ck===NONE?'غير مصنفة':ck,ico=ck&&ck!=='*'&&ck!==NONE?(KICO[ck]||'📁')+' ':'';
+ return tabs+`<button class="back" onclick="ck=null;q='';render()">‹ كل الأنواع</button><div class="row"><h2>${ico}${esc(title)} (${l.length})</h2><button class="btn" onclick="addCaseKind()">+ قضية</button></div>`+srch+(l.length?groupedCases(l):empty('لا توجد قضايا.'));
+};
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
