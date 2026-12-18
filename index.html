@@ -50,7 +50,7 @@ textarea.x{width:100%;font:inherit;padding:9px;border:1px solid var(--line);bord
 const KEY='lawoffice-v1';
 let S={clients:[],cases:[],hearings:[],pay:[],docs:[],exp:[],dl:[],ex:[],pre:[],bp:[]},tab='home',q='';
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=n=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(n!==true&&window.syDirty)syDirty()};
+const save=n=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(n!==true&&window.syDirty)syDirty();if(n!==true&&window.nSoon)nSoon()};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const todayS=new Date().toISOString().slice(0,10);
@@ -424,7 +424,7 @@ function loadThumbs(){document.querySelectorAll('img[data-doc]').forEach(async i
 const _r0=render;
 render=function(k){_r0(k);loadThumbs()};
 let cid=null,cit='h',ret='home',gq='';
-const SUB=['clients','fees','ex','lib','arch','bp'];
+const SUB=['clients','fees','ex','lib','arch','bp','reports'];
 {const st=document.createElement('style');st.textContent=`body{font-size:17px;padding-bottom:150px}.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chip{flex:0 0 auto;background:var(--pri);color:var(--pri-ink);border-radius:12px;padding:10px 14px;min-width:104px}.chip b{display:block;font-size:22px;line-height:1.3}.pills{display:flex;gap:8px;overflow-x:auto;margin:12px 0}.pill{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;font:inherit;font-size:15px}.pill.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}.tap{cursor:pointer}.tap:active{background:var(--bg)}.back{background:none;border:0;color:var(--pri);font-size:18px;padding:4px 0;margin-bottom:6px}.sb{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:2px 14px;margin:10px 0}.sb input{border:0;margin:0;font-size:19px;padding:12px 0;background:transparent}.sb input:focus{outline:none}.sub{padding:9px 0;border-top:1px solid var(--line)}.item{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);cursor:pointer}nav button{flex:1 1 0;padding:8px 2px 10px;font-size:13px}nav button span{display:block;font-size:22px;line-height:1.3}#fab{position:fixed;z-index:4;inset-inline-end:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3)}#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}#sheet .in{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}#sheet .in button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 4px;color:var(--ink);font-size:18px}`;document.head.appendChild(st);
  const f=document.createElement('button');f.id='fab';f.textContent='+';f.setAttribute('aria-label','إضافة سريعة');document.body.appendChild(f);
  const sh=document.createElement('div');sh.id='sheet';sh.innerHTML='<div class="in" id="sin"></div>';document.body.appendChild(sh);
@@ -1077,6 +1077,81 @@ function menuFor(k,id){
  d.innerHTML=`<h2 style="margin-top:0">خيارات</h2><button class="btn" style="width:100%;margin-bottom:10px" onclick="$('#dlg').close();${ed}">✎ تعديل</button>${k==='cases'?`<button class="btn g" style="width:100%;margin-bottom:10px" onclick="$('#dlg').close();lvForm('${id}','')">🔼 إضافة استئناف / نقض</button>`:''}<button class="btn g" style="width:100%;margin-bottom:10px;color:var(--acc)" onclick="$('#dlg').close();del('${k}','${id}')">🗑 حذف</button><button class="btn g" style="width:100%" onclick="$('#dlg').close()">إلغاء</button>`;
  d.showModal();
 }
+const NK=KEY+'-ntfy-topic',NS=KEY+'-ntfy-sched';
+const nGet=()=>{try{return localStorage.getItem(NK)||''}catch(e){return ''}};
+const nSch=()=>{try{return JSON.parse(localStorage.getItem(NS))||{}}catch(e){return{}}};
+function nTopic(){let t=nGet();if(!t){const b=new Uint8Array(16);crypto.getRandomValues(b);t='lo-'+[...b].map(x=>'abcdefghijklmnopqrstuvwxyz234567'[x%32]).join('');try{localStorage.setItem(NK,t)}catch(e){}}return t}
+async function nPub(msg){const r=await fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)});if(!r.ok)throw new Error(r.status)}
+async function nTest(){
+ try{await nPub({topic:nTopic(),title:'تجربة',message:'الإشعارات شغالة ✓',priority:4,tags:['white_check_mark']});alert('اتبعتت رسالة تجريبية. لازم تلاقيها في تطبيق ntfy خلال ثواني.')}
+ catch(e){alert('تعذّر الإرسال ('+e.message+'). تأكد من النت.')}
+}
+async function nSchedule(){
+ if(!nGet())return;
+ const sch=nSch(),now=Date.now();let changed=false;
+ for(let i=0;i<=3;i++){
+  const D=ymd(i),txt=nearText(nearCount(D));
+  if(!txt)continue;
+  const [Y,M,Dd]=D.split('-').map(Number);
+  const slots=[['ev',new Date(Y,M-1,Dd-1,18,0),'بكرة: ','بكرة'],['am',new Date(Y,M-1,Dd,7,0),'النهارده: ','النهارده']];
+  for(const [s,at,pre,lab] of slots){
+   const key=D+'|'+s,ms=at.getTime()-now;
+   if(sch[key]||ms<15000||ms>72*3600*1000-60000)continue;
+   try{await nPub({topic:nGet(),title:'تنبيهات '+lab,message:pre+txt,delay:Math.round(ms/1000)+'s',priority:4,tags:['bell']});sch[key]=1;changed=true}catch(e){}
+  }
+ }
+ Object.keys(sch).forEach(k=>{if(k.split('|')[0]<ymd(-1)){delete sch[k];changed=true}});
+ if(changed)try{localStorage.setItem(NS,JSON.stringify(sch))}catch(e){}
+}
+let _nT=0;
+function nSoon(){if(!nGet())return;clearTimeout(_nT);_nT=setTimeout(nSchedule,4000)}
+function nEnable(){nTopic();render();nSchedule()}
+function nDisable(){if(!confirm('إيقاف إشعارات ntfy؟'))return;try{localStorage.removeItem(NK);localStorage.removeItem(NS)}catch(e){}render()}
+function nCopy(){const t=nGet();if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>alert('تم نسخ الاسم'),()=>prompt('انسخ الاسم',t));else prompt('انسخ الاسم',t)}
+function nCard(){
+ const t=nGet();
+ return `<h2>📲 إشعارات بدون إعداد معقد (ntfy)</h2><div class="card">${t?`<div class="mut">خطوتين بس على التليفون:</div><div style="margin:6px 0">1) نزّل تطبيق <b>ntfy</b> من متجر Play.<br>2) افتحه واضغط <b>+</b> واكتب الاسم ده بالظبط:</div><div class="row" style="justify-content:flex-start"><b dir="ltr" style="font-size:18px;word-break:break-all">${esc(t)}</b><button class="btn g" onclick="nCopy()">نسخ</button></div><div class="mut" style="margin-top:8px">التنبيهات بتتجهّز لما تفتح التطبيق وبتغطي 3 أيام قدّامك: الساعة 6 مساءً بجلسات بكرة، و7 صباحًا بجلسات النهارده. افتح التطبيق مرة كل يومين على الأقل. الرسالة بتعدّي على خدمة ntfy.sh المجانية وفيها أعداد بس من غير أسماء، والاسم سري.</div><div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn" onclick="nTest()">إرسال تجربة</button><button class="btn g" onclick="nDisable()">إيقاف</button></div>`:`<div class="mut">حل بسيط من غير سيرفر ومن غير حسابات: تنزّل تطبيق ntfy على التليفون، وتشترك في اسم سري، وتوصلك تنبيهات الجلسات والمواعيد حتى لو التطبيق مقفول.</div><div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn" onclick="nEnable()">تفعيل</button></div>`}</div>`;
+}
+{const _m3=V.more;V.more=()=>_m3()+nCard()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nSoon()});
+setTimeout(nSoon,3000);
+function mKey(d){return d.slice(0,7)}
+function monthLabel(k){const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('ar-EG',{month:'short',year:'2-digit'})}
+function lastMonths(n){const out=[],t=new Date();for(let i=n-1;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return out}
+function repBars(vals,labels,fmt){
+ const mx=Math.max(1,...vals);
+ return `<div style="display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:10px">${vals.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div class="mut" style="font-size:11px">${v?fmt(v):''}</div><div style="width:100%;height:${Math.max(2,Math.round(v/mx*110))}px;background:var(--pri);border-radius:6px 6px 0 0"></div><div class="mut" style="font-size:11px;margin-top:4px">${labels[i]}</div></div>`).join('')}</div>`;
+}
+function repDonut(parts){
+ const tot=parts.reduce((a,p)=>a+p[1],0);if(!tot)return empty('لا توجد بيانات بعد.');
+ const pal=['#c2410c','#22356b','#2f7d5b','#d98a00','#8e44ad','#0e7490','#b45309','#64748b'];
+ let acc=0;const stops=parts.map((p,i)=>{const a=acc,b=acc+p[1]/tot*100;acc=b;return `${pal[i%pal.length]} ${a}% ${b}%`}).join(',');
+ return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px"><div style="width:130px;height:130px;border-radius:50%;background:conic-gradient(${stops});flex:0 0 auto"></div><div style="flex:1;min-width:140px">${parts.map((p,i)=>`<div class="row" style="justify-content:flex-start;padding:3px 0"><span style="width:10px;height:10px;border-radius:50%;background:${pal[i%pal.length]};display:inline-block"></span><span>${esc(p[0])}</span><b style="margin-inline-start:auto">${p[1]}</b></div>`).join('')}</div></div>`;
+}
+function reportView(){
+ const act=S.cases.filter(c=>!c.arch);
+ const paidIn=(k)=>S.pay.filter(p=>(p.date||'').slice(0,7)===k).reduce((a,p)=>a+Number(p.amount||0),0);
+ const expIn=(k)=>S.exp.filter(p=>(p.date||'').slice(0,7)===k).reduce((a,p)=>a+Number(p.amount||0),0);
+ const mk=lastMonths(6),cur=mk[mk.length-1];
+ const fees=S.cases.reduce((a,c)=>a+Number(c.fee||0),0),paid=S.pay.reduce((a,p)=>a+Number(p.amount||0),0),exps=S.exp.reduce((a,p)=>a+Number(p.amount||0),0),rate=fees?Math.round(paid/fees*100):0;
+ const open=act.filter(c=>!['مغلقة','منتهية','منتهية بالصلح','محكوم فيها'].includes(c.status)).length;
+ const monthHear=S.hearings.filter(h=>mKey(h.date)===cur).length;
+ const tiles=`<div class="chips" style="flex-wrap:wrap">${[[money(paid),'المحصّل (كل الوقت)'],[money(exps),'المصروفات'],[rate+'%','نسبة التحصيل'],[open,'قضايا مفتوحة'],[monthHear,'جلسات هذا الشهر'],[S.clients.length,'الموكلون']].map(([v,t])=>`<div class="chip" style="min-width:120px;flex:1 1 120px"><b>${v}</b>${t}</div>`).join('')}</div>`;
+ const bars=`<div class="card"><b>📈 المحصّل آخر 6 شهور</b>${repBars(mk.map(paidIn),mk.map(monthLabel),v=>Number(v/1000).toFixed(v>=1000?0:1)+'K')}</div>`;
+ const tyCnt={};act.forEach(c=>{const k=c.kind||'غير مصنفة';tyCnt[k]=(tyCnt[k]||0)+1});
+ const donut=`<div class="card"><b>🥧 توزيع القضايا حسب النوع</b>${repDonut(Object.entries(tyCnt).sort((a,b)=>b[1]-a[1]))}</div>`;
+ const byType={};act.forEach(c=>{const k=c.kind||'غير مصنفة';byType[k]=byType[k]||{n:0,f:0,p:0};byType[k].n++;byType[k].f+=Number(c.fee||0);byType[k].p+=paid_(c.id)});
+ const rows=Object.entries(byType).sort((a,b)=>b[1].f-a[1].f).map(([k,v])=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(k)}</b> <span class="mut">· ${v.n} قضية</span></span><span class="mut">أتعاب ${money(v.f)} · محصّل ${money(v.p)} · ${v.f?Math.round(v.p/v.f*100):0}%</span></div>`).join('');
+ const types=`<div class="card"><b>📊 أداء أنواع القضايا</b>${rows||empty('لا توجد قضايا بعد.')}</div>`;
+ const top=act.reduce((m,c)=>{m[c.client]=(m[c.client]||0)+Math.max(0,due(c));return m},{});
+ const topRows=Object.entries(top).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(cname(k)||'—')}</span><b class="late">${money(v)}</b></div>`).join('');
+ const debtors=`<div class="card"><b>👥 أعلى الموكلين عليهم متبقي</b>${topRows||empty('ماعندكش متأخرات. 🎉')}</div>`;
+ return `<h2>التقارير</h2><div class="mut" style="margin-bottom:8px">بتتحسب من بياناتك كلها، والتحديث تلقائي.</div>${tiles}${bars}${donut}${types}${debtors}`;
+}
+function paid_(id){return S.pay.filter(p=>p.case===id).reduce((a,p)=>a+Number(p.amount||0),0)}
+{const _m4=V.more;V.more=()=>`<div class="item" onclick="go('reports')"><span>📊  التقارير</span><span class="mut">‹</span></div>`+_m4()}
+{const _t=V.reports;}
+V.reports=()=>reportView();
 async function exportData(full,share){
  const out={...S};
  if(full&&S.docs.length){out.files={};for(const x of S.docs){try{const b=await tx('readonly',s=>s.get(x.id));if(b)out.files[x.id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}}}
